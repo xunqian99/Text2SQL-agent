@@ -1,11 +1,13 @@
 # B本轮停止，当前工程恢复A
 
+> 这是提交 [00fab89](https://github.com/xunqian99/Text2SQL-agent/blob/00fab89139c46705de19a0dce76f82e75458bd6d/reports/replan-stage-b-20261119/README.md) 的历史记录。下列链接固定到当时的文件。后续进展见 [B 阶段验收记录](../../../docs/REPLAN_STAGE_B_ACCEPTED_20261119.md)。
+
 两次独立审查均拒绝。B0不成立，不准入C/D或付费评测，不进行第三次修复。
 
-- 当前状态：[checkpoint.json](checkpoint.json)
-- 最终拒绝：[独立决定](independent-review/decision.json)、[审查说明](independent-review/REVIEW.md)
-- 停止导读：[机制、数字与面试答辩](../../docs/REPLAN_STAGE_B_STOP_20261119.md)
-- 恢复证明：[原源码、依赖、数据和运行验证](restored-baseline-identity.json)
+- 当前状态：[checkpoint.json](https://github.com/xunqian99/Text2SQL-agent/blob/00fab89139c46705de19a0dce76f82e75458bd6d/reports/replan-stage-b-20261119/checkpoint.json)
+- 最终拒绝：[独立决定](https://github.com/xunqian99/Text2SQL-agent/blob/00fab89139c46705de19a0dce76f82e75458bd6d/reports/replan-stage-b-20261119/independent-review/decision.json)、[审查说明](https://github.com/xunqian99/Text2SQL-agent/blob/00fab89139c46705de19a0dce76f82e75458bd6d/reports/replan-stage-b-20261119/independent-review/REVIEW.md)
+- 停止导读：[机制、数字与面试答辩](https://github.com/xunqian99/Text2SQL-agent/blob/00fab89139c46705de19a0dce76f82e75458bd6d/docs/REPLAN_STAGE_B_STOP_20261119.md)
+- 恢复证明：[原源码、依赖、数据和运行验证](https://github.com/xunqian99/Text2SQL-agent/blob/00fab89139c46705de19a0dce76f82e75458bd6d/reports/replan-stage-b-20261119/restored-baseline-identity.json)
 - 被拒候选与全部本地证据的Git提交：`be2d9c3cd8dcbf80991786cd9a583f27a8a9f9bd`
 
 提交1独立93/101，8失败；提交2原101全过，但新33项中8失败。最终缺口是目录恒定不可用时，损坏参数或未知工具名在`ToolExecutor`之前被转为普通Observation，绕过故障标记，额外调用模型收口。所验未授权对象执行为0，不能抵消多余模型调用。

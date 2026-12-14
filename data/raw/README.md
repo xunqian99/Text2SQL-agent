@@ -1,18 +1,12 @@
-# 原始数据获取方式
+# 本机演示所需的 Olist 数据
 
-这个目录**不纳入版本控制**，因为原始数据集体积过大
-（Olist CSV 约 170MB，`bird_minidev.zip` 约 800MB），
-且属于第三方公开数据，直接提交到仓库既超限也没有意义。
+仓库不分发原始 CSV。使用已有的完整数据库时可以直接[配置连接](../../docs/LOCAL_DEMO.md#2-配置应用连接)。新建数据库只需要 Olist 的 9 个 CSV，**不需要 BIRD Mini-Dev**。
 
-`scripts/rebuild_db.ps1` 依赖下面两个文件，clone 仓库后需要自行下载：
+## 下载和放置
 
-## 1. Olist 巴西电商数据集
+下载 [Olist 巴西电商数据集](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)，将文件直接解压到仓库根目录下的 `data/raw/olist/`。保留原文件名，避免多嵌套一层解压目录。
 
-来源：<https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce>
-
-下载后解压，把 9 个 CSV 放到 `data/raw/olist/`，文件名保持原样：
-
-```
+```text
 data/raw/olist/
 ├── olist_customers_dataset.csv
 ├── olist_geolocation_dataset.csv
@@ -25,25 +19,23 @@ data/raw/olist/
 └── product_category_name_translation.csv
 ```
 
-这些文件名被 `data/schema/02_load_olist.sql` 里的 `COPY` 语句直接引用，
-改名会导致导入失败。
-
-## 2. BIRD Mini-Dev（可选，外部参照系）
-
-来源：<https://bird-bench.github.io/>
-
-文件：`bird_minidev.zip`，放在 `data/raw/` 下。
-
-这个数据集**当前未被任何脚本使用**，是 ROADMAP 5.4 节「外部参照系」
-预留的素材——用于在公开 benchmark 上跑一遍，和已发表 baseline 对比，
-避免准确率数字「自说自话」。阶段 1 不涉及。
-
-## 下载完成后
+在仓库根目录运行以下 PowerShell 命令，按[导入脚本](../schema/02_load_olist.sql)实际引用的文件名检查是否齐全。此检查只读取文件名，不连接数据库。
 
 ```powershell
-# 重建数据库（建表 + 导入 + 扩展 + 造数）
-powershell -File scripts/rebuild_db.ps1
-
-# 核对行数
-Get-Content scripts/check_counts.sql | docker exec -i text2sql-postgres psql -U text2sql -d olist
+$csvNames = Select-String -Path data/schema/02_load_olist.sql -Pattern "/data/olist/([^']+\.csv)" |
+    ForEach-Object { $_.Matches[0].Groups[1].Value }
+if ($csvNames.Count -ne 9) { throw '请检查导入脚本中的 CSV 路径' }
+$missing = $csvNames | Where-Object { -not (Test-Path -LiteralPath "data/raw/olist/$_" -PathType Leaf) }
+if ($missing) { throw "缺少文件 $($missing -join ', ')" }
+Write-Output '已找到全部 9 个 CSV'
 ```
+
+## 初始化与验证
+
+启动 Docker Desktop 后按[本机演示与离线自检](../../docs/LOCAL_DEMO.md)准备 `pgvector/pgvector:pg16` 镜像并创建独立数据库。脚本将 CSV 只读挂载到容器的 `/data/olist/`。导入成功后，先运行不调用模型的参考 SQL 自检。
+
+**已有数据的库不要执行 `scripts/rebuild_db.ps1`。** 该脚本会删除并重建表，不能用于检查 CSV 是否齐全。若只想核对旧版 Compose 演示库的行数，可对相应容器运行[行数检查脚本](../../scripts/check_counts.sql)。
+
+## 可选的外部评测数据
+
+[BIRD Mini-Dev](https://bird-bench.github.io/) 仅供另行研究。可将 `bird_minidev.zip` 放在 `data/raw/`。本项目的 Olist 初始化和 200 题自检均不读取该压缩包。

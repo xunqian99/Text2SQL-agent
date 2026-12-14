@@ -1,113 +1,142 @@
-# 本机受控演示与验收步骤
+# 本机演示与离线自检
 
-**依赖与打包复现补验**：[同机空Maven缓存](COLD_BUILD_ACCEPTANCE_20261117.md)已记录从0文件缓存下载、532个JAR/POM校验、后续离线710/710及可执行包运行8/8、Gold200/200，模型0次。首轮包装脚本异常保留；这不等于全新OS验收，下面“空依赖缓存未验证”描述之前新数据库交付时点。
+在 Windows PowerShell 中使用 JDK 21、Maven 3.9 和已启动的 Docker Desktop。克隆后在仓库根目录执行后续命令。**完成前四步不需要模型密钥，也不会产生模型调用费用。** 首次拉取镜像和下载 Maven 依赖需要联网。
 
-**DeepSeek付费时段限制**：真实模型调用受[空闲时段门禁](OFFPEAK_EVALUATION_20261117.md)保护。北京时间工作日09:00–12:00、14:00–18:00高峰拒绝，默认提前2分钟停止准入；周中未核实节假日保守按工作日处理。包括手动问数、纠错与改写，localhost模拟服务和dry-run不受影响。`/api/health`成功只代表配置可用，不代表当前允许付费调用。
+## 克隆仓库
 
-适用范围：Windows PowerShell、Java21、Maven3.9、Docker Desktop、单用户PostgreSQL问数。[新数据库复现](CLEAN_DEMO_ACCEPTANCE_20261116.md)已在同一主机完成初始化、Gold200/200和真实问数1/1；未验证全新操作系统或空依赖缓存，也不是全部验收通过。P95优化暂缓，阶段3原目标与阶段4欠项见[执行决定](STAGE3_DEFERRAL_20261116.md)。
-
-## 1. 数据库准备
-
-**验证复现时优先使用隔离入口**，它拒绝已有同名容器/卷，使用全新卷和127.0.0.1端口，不重建当前数据库：
+已有本地副本可直接进入第 1 步。部分历史报告的目录较深，在 Windows 上可使用较短的父目录，并为本次克隆启用 Git 长路径支持。
 
 ```powershell
+git clone -c core.longpaths=true https://github.com/xunqian99/Text2SQL-agent.git
+if ($LASTEXITCODE -ne 0) { throw '请检查仓库连接和本地目录' }
+Set-Location -LiteralPath Text2SQL-agent
+```
+
+## 1. 准备数据和隔离数据库
+
+从 [Olist 数据说明](../data/raw/README.md) 下载并解压 **9 个 CSV**，确认它们直接位于 `data/raw/olist/`。首次演示建议使用隔离入口。已有初始化完成的数据库可跳过建库，直接按第 2 步设置实际端口。
+
+```powershell
+docker pull pgvector/pgvector:pg16
 powershell -ExecutionPolicy Bypass -File scripts/prepare_clean_demo.ps1 -RunId my-clean-run -DatabasePort 15432 -OutputDir reports/my-clean-run
 ```
 
-完成后按[隔离配置与验收命令](CLEAN_DEMO_ACCEPTANCE_20261116.md)将应用指向15432，再运行Gold自检和真实问数。新建数据库不能仅靠启动成功验收。下列Compose/rebuild步骤保留为原单库安装方式，已有库不要执行重建。
+[初始化脚本](../scripts/prepare_clean_demo.ps1) 需要本地已有该镜像。它创建独立的容器和数据卷，绑定 `127.0.0.1:15432`，导入数据并检查权限。先确认命令成功，再查看 `reports/my-clean-run/database-summary.json`。预期有 37 张业务表，2018 年按下单时间统计的全部订单为 54,011 笔。
 
-先准备`data/raw/olist/`内的Olist原始CSV（不随仓库分发），然后在项目根目录执行：
+- 重用已成功初始化的环境时，运行中的容器无需重建。若已停止，执行 `docker start text2sql-clean-my-clean-run`。
+- 另建环境需要新的 `-RunId`、未使用的输出目录和空闲端口。初始化失败时，脚本会保留已创建的资源供排查。
 
-```powershell
-docker compose -f docker/docker-compose.yml up -d
-```
+> **不要对已有库执行 `scripts/rebuild_db.ps1`。** 旧入口会先删除原表，再导入 CSV。即使随后导入失败，原表也可能已经丢失。仅在确认为全新的专用演示库时才考虑文末的 Compose 方案。
 
-**仅全新演示数据库**执行下面的初始化。`rebuild_db.ps1`含重建表操作，不要在已有数据的库上为验证文档而执行：
+## 2. 配置应用连接
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/rebuild_db.ps1
-```
-
-初始化依次执行原始表、CSV、扩展表、种子数据、只读角色、持久化表与专用角色。应用业务连接必须使用`text2sql_ro`；管理账号`text2sql`只用于建库导数。`text2sql_rw`只允许操作专用持久化表，不能授予业务表全部权限。旧`scripts/deploy.sh`当前存在过宽授权和公网暴露问题，不用于本机或远程验收。
-
-现有Compose映射的数据库端口是全部网卡，本次新增应用启动入口只约束HTTP监听。不要据此宣称整台机器已经完成网络隔离；需要靠本机网络策略限制数据库访问，远程部署尚未验收。
-
-## 2. 配置凭据
-
-本地配置不存在时复制模板，已有文件不要覆盖：
+在同一个 PowerShell 窗口完成配置、离线自检和启动。`run_eval.ps1` 和 `start_local.ps1` 都会检查配置文件是否存在。下面的命令会保留已有文件。
 
 ```powershell
 if (-not (Test-Path src/main/resources/application-local.yml)) {
     Copy-Item src/main/resources/application-local.example.yml src/main/resources/application-local.yml
 }
+$env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://127.0.0.1:15432/olist'
+$env:AGENT_PERSISTENCE_URL = $env:SPRING_DATASOURCE_URL
+$env:AGENT_PERSISTENCE_ENABLED = 'false'
 ```
 
-模型Key使用用户环境变量`AGENT_LLM_API_KEY`。已永久配置的Key由启动脚本读取，无需再输入；不把Key作为`Read-Host`提示文字，也不放进启动参数。模板中的单价是配置估价参数，演示前核对供应商账号实际时段和价格；本说明不承诺其为当前账单价。数据库自定义密码分别由`AGENT_DB_PASSWORD`与`AGENT_DB_PERSISTENCE_PASSWORD`提供。
+若使用已有库，将 `15432` 改为实际端口。新开窗口时需重新设置这些临时变量，否则默认连接 `localhost:5432/olist`。业务查询使用 `text2sql_ro`，持久化专用账号为 `text2sql_rw`。自定义密码分别通过 `AGENT_DB_PASSWORD` 和 `AGENT_DB_PERSISTENCE_PASSWORD` 提供。建库管理员仅用于初始化。
 
-## 3. 区分运行入口
+## 3. 离线验证参考答案
 
-| 用途 | 命令 | 行为与边界 |
-|---|---|---|
-| 完整本机演示 | `powershell -File scripts/start_local.ps1 -Mode demo` | 检索、Join规划、语义、示例、澄清、纠错、结果检查、多轮开启；查询缓存/持久化/工具循环/升级路由关闭 |
-| 受保护本机演示 | `powershell -File scripts/start_local.ps1 -Mode protected` | 在demo后加载protected；独立应用凭据、API共享速率/并发限制、持久化费用预留（默认1元/每次0.10元），详见[入口保护](ACCESS_CONTROL_20261117.md)及[费用边界](COST_QUOTA_20261117.md) |
-| 全Schema参照 | `powershell -File scripts/start_local.ps1 -Mode baseline` | 关闭上述增强，保留AST、EXPLAIN和只读执行；真实问数仍需模型，不是离线推理 |
-| 离线Gold自检 | `powershell -File scripts/run_eval.ps1 -Split all -DryRun` | 不调用模型，执行原200题Gold；不能当作模型准确率 |
-| 真实评测 | `powershell -File scripts/run_eval.ps1 -Split eval` | 使用原评测脚本的显式配置，默认关闭会话/查询缓存/纠错/结果检查；与demo分开记账 |
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run_eval.ps1 -Split all -DryRun
+```
 
-演示与基线均先载入`local`再载入对应profile；启动参数固定本机地址、端口和关闭自动评测。模型端点、型号、Token与单价继承个人local配置，命令行覆盖仍具有更高优先级。Profile名称不是完整配置凭据，必须核对健康响应的实际开关。`-Preview`只打印非敏感启动参数，`-Port 18084`可避开已有服务。
+脚本默认使用端口 `18080`，运行后退出。查看 `reports/eval-*-dryrun.json` 中本次报告。预期 **200/200**，表示参考 SQL 能在当前库中通过校验、执行与结果比对。这一步需要 PostgreSQL，跳过模型生成，无法衡量模型正确率。
 
-连续20条验收使用[冻结HTTP协议](DEMO_HTTP_PROTOCOL_20261116.md)。`-CallLogDir reports/<独立运行目录>/llm-calls`可为本轮单独记录调用账目；不要与其他进程共写同一目录。
-
-演示与基线默认总预算15秒、最多2次模型调用、重试至少预留2秒，数据库查询10秒、200行。预算也包含多轮改写调用；不能假设最多2次都留给生成和纠错。线程调度、取消与收尾会产生少量墙钟越界，超时仍可能产生供应商费用，不能称绝对硬实时或硬金额配额。
-
-## 4. 启动与健康检查
+## 4. 启动工作台并检查状态
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/start_local.ps1 -Mode demo
 ```
 
-另开终端：
+打开[本机工作台](http://127.0.0.1:8080/)，或另开一个 PowerShell 查看状态。
 
 ```powershell
 $health = Invoke-RestMethod http://127.0.0.1:8080/api/health
 $health | ConvertTo-Json -Depth 6
 ```
 
-核对`mode=demo`、`capabilities`及`limits`。`ready=true`仅指全局模型客户端已配置且Schema快照非空；`providerVerified=false`、`databaseLiveVerified=false`说明这不是付费供应商探针，也不是数据库实时心跳。Schema来自可缓存目录。无全局Key时`ready=false`但进程可正常运行；过去某个BYOK请求留下的客户端不能把全局状态变成就绪。Schema读取失败或为空返回503、`SCHEMA_UNAVAILABLE`，不回显异常细节、JDBC地址或凭据。
+- 确认 `mode=demo`、`schemaAvailable=true`。无全局密钥时 `ready=false` 属于预期。若收到 HTTP 503 和 `SCHEMA_UNAVAILABLE`，先检查容器、端口、只读账号和数据导入。
+- `ready=true` 仅说明已配置全局模型客户端且能读取表结构快照。健康检查不会请求模型，快照也可能来自缓存，因此 `providerVerified` 和 `databaseLiveVerified` 均为 `false`。
+- 用 `-Port 18084` 可更换应用端口，访问地址也要同步更新。用 `-Preview` 只预览启动参数。结束时用 Ctrl+C 停止应用，按需执行 `docker stop text2sql-clean-my-clean-run`，数据卷会保留。
 
-当前HTTP只监听`127.0.0.1`，不支持其他机器直连。普通demo/baseline**默认没有认证、限流或金额配额**；protected模式已增加单用户认证、接口速率/并发限制和持久化配置估价配额，详见[费用验收](COST_QUOTA_20261117.md)。这不是供应商账单硬封顶。同机进程仍可访问网络入口，代理/隧道也可能重新暴露服务，不应开启公网转发。`X-Api-Key`和请求中的`apiKey`是供应商BYOK凭据，不是应用登录令牌；protected费用模式拒绝BYOK/其他模型覆盖，使用全局模型凭据与匹配价格身份。
+### 运行模式和预算
 
-## 5. 自检与一条真实问数
+[启动脚本](../scripts/start_local.ps1) 先加载 `local`，再按 `-Mode` 加载对应配置。以健康响应中的 `activeProfiles`、`capabilities` 和 `limits.requestBudgetEnabled` 核对实际设置。
+
+| 模式 | 主要用途 | 整次请求预算 |
+|---|---|---|
+| `demo` | 启用检索、关联规划、业务语义、示例、澄清、多轮、纠错和结果检查 | 关闭 |
+| `baseline` | 提供完整表结构，关闭上述增强，保留 SQL 校验和只读执行 | 关闭 |
+| `protected` | 加载 `demo` 后增加单用户认证、限流和持久化费用预留 | 开启，默认 15 秒、最多 2 次模型调用，重试至少预留 2 秒 |
+
+预算关闭时，`limits.requestTimeoutMs` 中显示的 15000 不生效。开启时，多轮改写也占用调用次数。数据库单条查询另有默认 10 秒超时和 200 行返回上限。
+
+应用仅监听本机。普通演示和基线没有应用认证或金额配额。受保护模式还需要独立的 `AGENT_ACCESS_TOKEN`，请按[口令与认证示例](ACCESS_CONTROL_20261117.md)访问页面和接口。默认每次调用预留 0.10 元，总额 1 元，[配置估价](COST_QUOTA_20261117.md)与实际账单可能不同。
+
+## 5. 可选的真实问数与澄清
+
+**真实问数和真实评测可能产生费用。** 在启动应用前配置环境变量 `AGENT_LLM_API_KEY`。启动脚本也会读取当前用户永久环境变量。已运行的应用需重启。请勿把密钥写入仓库、截图或命令行参数。
+
+项目对 DeepSeek 调用实行[时段限制](OFFPEAK_EVALUATION_20261117.md)。北京时间周一至周五 09:00–12:00 和 14:00–18:00 暂停发送，默认提前 2 分钟停止接收新调用。周中节假日也按此规则处理。
+
+在另一个窗口向 `demo` 发送一个口径明确的问题。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run_eval.ps1 -Split all -DryRun
-```
-
-应保存200/200报告，不调用模型。该脚本的服务端口默认为18080，与演示8080分开；退出后不应残留评测服务。
-
-```powershell
-$body = @{ question = '2018年有多少笔订单？'; sessionId = 'local-demo-check' } | ConvertTo-Json
+$body = @{
+    question = '按下单时间统计，2018 年所有状态的订单一共有多少笔？'
+    sessionId = 'local-demo-check'
+} | ConvertTo-Json
 $result = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/ask `
     -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
 $result | ConvertTo-Json -Depth 8
 ```
 
-应核对`status`、SQL、输出列与行数、四段`timings`、`budget`及`llm`。返回SUCCESS只表示链路成功，业务正确性须与明确口径的只读SQL对照。调用日志默认不记Prompt/输出内容；用`reports/llm-calls`逐调用记录核算改写、未采用纠错和超时调用，未知usage单列，不能只算最终答案。
+若返回 `SUCCESS`，将 `rows` 中的订单数与初始化记录中的 **54,011** 比较。该数字包含已取消和不可用的订单。如果查询只统计有效订单，结果会不同。`rowCount` 是结果集行数。没有模型密钥时，需生成 SQL 的请求会返回 HTTP 503 和 `NOT_CONFIGURED`。
 
-具体链路：问题进入`AskController`→`Text2SqlOrchestrator`处理会话与预算→Schema检索/语义→模型生成→AST/EXPLAIN→只读执行→结果检查→响应。`HealthController`读取`AgentProperties`展示实际配置，完全不触发这条付费问数链路。
+要验证[连续澄清](CLARIFICATION_REPLIES_20261119.md)，可用新的会话编号依次发送下列两个请求体。
 
-## 6. 剩余验收证据
+| 顺序 | POST /api/ask 请求体 | 预期行为 |
+|---|---|---|
+| 1 | `{"question":"2018年每月销售额是多少？","sessionId":"sales-check"}` | HTTP 400，`NEEDS_CLARIFICATION`，询问是否含运费。此时尚未生成 SQL |
+| 2 | `{"question":"不含运费","sessionId":"sales-check"}` | 保留年份和按月统计的要求，按商品金额继续查询，可能调用模型 |
 
-- 20条冻结代表题连续HTTP执行：接口成功与业务正确分别计数；保存平均/P95、全部调用账目、会话隔离与未知用量。
-- 新容器/数据卷的CSV初始化、启动、Gold200/200与真实问数1/1已完成；证据见[复现结果](CLEAN_DEMO_ACCEPTANCE_20261116.md)。同一主机验收不替代全新电脑/空依赖缓存验证。
-- 数据库只读角色无法修改业务数据，现有SQL对抗测试通过。
-- 本机protected已完成单用户鉴权、会话接口保护、限流及持久化费用预留；远程TLS、代理边界、数据库网络权限和实际部署仍未验收，本地金额门禁也不等于供应商账单封顶。
-- 阶段3原P95、独立盲测及完整结果语义契约仍为欠项。
+第一步的 HTTP 400 会让 PowerShell 的 `Invoke-RestMethod` 报错。确认响应中的状态后，仍使用同一个 `sessionId` 发送第二步。
 
-## 7. 技术与设计导读
+## 6. 评测命令的差异
 
-核心组件是Spring profile配置覆盖、`AgentProperties`绑定、`HealthController`白名单响应和PowerShell启动器。有效配置来自绑定后的属性，不按profile名称猜开关；就绪来源使用全局客户端标记，避免把其他请求的BYOK缓存冒充服务配置。健康检查不参与表打分、Top-K或数据裁剪，不改变原检索来源追踪和权重。
+两种入口默认都启用 15 秒、最多 2 次模型调用的请求预算，使用不同的功能配置。对比结果前先核对报告的 `meta`。
 
-选择独立profile而不是复制完整local配置，避免散落Key与个人端点；保留命令行覆盖让诊断可控，但要求核对有效配置。没有引入新的依赖或安全框架。本轮不承诺准确率、P95或模型费用改善。
+| 入口 | 不调用模型的自检 | 真实评测（可能收费） | 真实评测默认配置 |
+|---|---|---|---|
+| [PowerShell](../scripts/run_eval.ps1) | `-Split all -DryRun` | `powershell -ExecutionPolicy Bypass -File scripts/run_eval.ps1 -Split eval` | 关闭会话、查询缓存、纠错和结果检查 |
+| [Bash](../scripts/run_eval.sh) | `DRY_RUN=true bash scripts/run_eval.sh all` | `bash scripts/run_eval.sh eval` | 沿用 `local`，公开模板开启会话、纠错和结果检查 |
 
-面试追问：**健康200是否证明模型能用？** 不证明，配置检查不验证Key有效期、额度和供应商响应，一条真实问数才覆盖完整链路。**监听本机是否等于鉴权？** 不等于，它限制直连网络面，同机进程和转发仍可访问；远程模式必须另验认证与配额。
+Bash 需在自己的环境中设置数据库连接地址和真实评测所需的模型密钥。在 PowerShell 中，`scripts/start_local.ps1` 的 `-CallLogDir` 可以指定独立的调用日志目录。核算用量时检查全部调用，缺失用量应单独记录。
+
+## 7. 复现记录与其他入口
+
+- [新库初始化](CLEAN_DEMO_ACCEPTANCE_20261116.md)与[空 Maven 缓存构建](COLD_BUILD_ACCEPTANCE_20261117.md)均在同一台主机完成。后者记录了 532 个依赖文件、710 项测试和 8 项启动检查。
+- [首轮 HTTP 协议](DEMO_HTTP_PROTOCOL_20261116.md)和[后续 20 条真实请求结果](DEMO_HTTP_RESULTS_20261117.md)分别记录当时的配置与验收范围。延迟目标见[阶段调整](STAGE3_DEFERRAL_20261116.md)。
+
+### 旧版 Compose 入口，仅限全新演示库
+
+已有隔离库的读者跳过本节。旧版 [Compose 配置](../docker/docker-compose.yml) 将数据库 5432 端口映射到所有网卡。若无法限制本机以外的访问，请使用第 1 步的隔离入口。不要用旧的 `scripts/deploy.sh` 做本机演示。
+
+确认已准备 CSV，且容器 `text2sql-postgres` 和卷 `text2sql-pgdata` 均为全新资源。**重建脚本会删除原表。需要保留数据时，不要执行以下命令。**
+
+```powershell
+docker compose -f docker/docker-compose.yml up -d --wait
+if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL 尚未就绪' }
+powershell -ExecutionPolicy Bypass -File scripts/rebuild_db.ps1
+```
+
+初始化成功后按第 2 步连接端口 `5432`。只需检查现有环境时，优先查看健康状态和离线自检报告。

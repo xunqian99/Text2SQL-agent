@@ -1,6 +1,8 @@
 # 重新规划：保留工程成果，恢复质量与速度
 
-日期：2026-11-19。状态：**方案已形成，实施及新付费批次尚未启动**。本方案替代此前“整体回到p9后再加修复”的推进建议；不覆盖历史计划、分数、停止记录或冻结协议。当前任务只交付方案，供应商调用为0。
+> 本页记录 2026 年 11 月 19 日制定方案时的状态。后续进展见 [B 阶段记录](REPLAN_STAGE_B_ACCEPTED_20261119.md)、[C1 设计](REPLAN_STAGE_C1_20261119.md)和 [D 阶段记录](REPLAN_STAGE_D_LOCAL_20261119.md)。
+
+本方案替代此前“整体回到p9后再加修复”的推进建议；不覆盖历史计划、分数、停止记录或冻结协议。当前任务只交付方案，供应商调用为0。
 
 **2026-11-19 用户授权修订：** 用户明确回复“授权继续免费修复B，直至全部边界通过（推荐）”，批准[已提交提案](REPLAN_STAGE_B_CONTINUATION_PROPOSAL_20261119.md)。仅取消下文B的免费本地修复/独立审查次数上限及其“两次后停止”的约束；继续修复至B全部出口通过或用户叫停。历史提交1、2仍拒绝，后续从提交3连续计数，不重置。A、C的本地次数约束、全部付费次数/费用/时段门禁及其他出口不变；无B0不得进入C/D。下文原文保留以追踪原决策，不把本次授权追溯用于改写旧结论。
 
@@ -29,7 +31,7 @@ p21正式三轮为86/86/84，均值85.33%，尚未达到89%。同版本参考下
 | 扩展澄清作用域草稿 | 继续拒绝合入；30项仅22通过且有新增错误放行，不能以减少澄清数为成功 |
 | 旧报告、U_B汇总、取消的U_C与停止封存包 | 保持原状，不恢复旧任务、不重算旧成绩、不释放盲题明细 |
 
-详见[资产处置说明](INCREMENTAL_IMPROVEMENT_20261119.md)与[原停止记录](../reports/stage2-stop-loss-20261119/README.md)。
+资产处置与停止范围见上表。原始停止记录和恢复材料仅存于本机，未随仓库分发。
 
 ## 3. 执行顺序与每步出口
 
@@ -158,9 +160,7 @@ C1通过后直接选择C1，不再付费试C2。C1失败时，只有C2自身的�
 
 ## 依据
 
-- [原阶段目标与门槛](IMPROVEMENT_PLAN.md#3-阶段计划)
-- [V3历史正式结果](../reports/stage2-v3-formal-results-20261119/README-before-unseen.md)、[原冻结协议](STAGE2_V3_EVALUATION_PROTOCOL_20261119.md)
-- [公开契约补核与未决项](../reports/stage2-v3-formal-contract-recheck-20261119/supplement-contract-verification.md)
-- [目录草稿及其有限证据](../reports/stage2-next-batch-notes-20261119/catalog-validation-draft/README.md)
-- [澄清草稿拒绝结论](../reports/stage2-next-batch-notes-20261119/scoped-clarification-draft/final-review.json)
-- [恢复入口的功能边界](RECOVERY_20261119.md)、[阶段4验收范围](STAGE4_ACCEPTANCE_MATRIX_20261117.md)
+- [阶段目标与门槛](IMPROVEMENT_PLAN.md#3-阶段计划)、[V3 评测协议](STAGE2_V3_EVALUATION_PROTOCOL_20261119.md)
+- [参考答案复核](REVIEWED_REFERENCE_V3_20261119.md)、[开发集复核](REVIEWED_DEV_V3_20261119.md)、[阶段 4 验收范围](STAGE4_ACCEPTANCE_MATRIX_20261117.md)
+
+第 1 节中的 p21 对照数字是计划采用的历史摘要。该批次的原始运行报告、补核记录、候选草稿和恢复材料未随仓库发布。p21 和 p15 的三轮均值恰好相同，但轮次成绩、参考答案和测试版本不同。能按题复算的 p15、p18 报告见[公开评测记录](EVALUATION.md#历史正式回归)。
