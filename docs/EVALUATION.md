@@ -22,9 +22,15 @@
 
 费用下界来自两份正式报告的逐调用核算，实际费用以账单为准。面板对各轮已舍入的金额求和，末位有差异，详见[面板的聚合口径](#新克隆能看到哪些报告)。评测脚本的 15 秒设置是请求预算。普通本地问数默认关闭该预算，详见[启动脚本](../scripts/start_local.ps1)和[评测脚本](../scripts/run_eval.ps1)。
 
+### 题目和参考答案的复核
+
+[原评估集的逐题复核](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/INDEPENDENT_CONTRACT_REVIEW_20261119.md)将 100 道题分为五类。其中 60 题保留原判，7 题有参考答案缺陷，13 题与业务规则冲突，10 题有歧义，另有 10 题因当时数据恰好得出相同结果。这次复核由独立的 AI 审查者完成，使用的仍是已有题目。
+
+[V3 参考修订](REVIEWED_REFERENCE_V3_20261119.md)保留原题号，其中 42 题明确了题意，45 题修改了参考 SQL。两类调整可能重叠。修订没有重算历史成绩。比较新旧答案前，应先查清[业务统计口径](guide.md#业务口径速查)。
+
 ## 新克隆能看到哪些报告
 
-从仓库根目录启动应用并使用[默认面板配置](../src/main/resources/application.yml)时，**新克隆通常能读到两组历史正式报告**。[面板验收记录](COURSE_DESIGN_P1_EVALUATION_20261121.md#面板实际聚合数字)中的第三组数据来自验收机上的一份本地自检文件。
+从仓库根目录启动应用并使用[默认面板配置](../src/main/resources/application.yml)时，**新克隆通常能读到两组历史正式报告**。[面板验收记录](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/COURSE_DESIGN_P1_EVALUATION_20261121.md#面板实际聚合数字)中的第三组数据来自验收机上的一份本地自检文件。
 
 | 配置条目 | 来源 | 新克隆的预期表现 |
 |---|---|---|
@@ -47,8 +53,8 @@
 | 加入自纠错有帮助吗？ | [四配置对照](ABLATION_RESULTS_20261116.md)每组各测 100 题三轮。基线 92.00%，仅纠错组 94.00%，后者实际重试 0 次。完整检查组 90.33%，两次重试都由执行前校验触发且最终答对。评分差异不能单独归因于纠错。参见[实验协议](ABLATION_PROTOCOL_20261116.md)。 |
 | 换一套题的表现如何？ | [冻结候选集](HOLDOUT_RESULTS_20261116.md)与原开发集分别答对 87/100、66/100，各跑一轮。[内部复核](HOLDOUT_INTERNAL_REVIEW_20261116.md)发现一项参考答案缺陷。保留原分数，尚无独立盲测结论。 |
 | 如何比较时间和质量？ | [请求预算对照](REQUEST_BUDGET_RESULTS_20261116.md)关闭与开启组的三轮均值为 91.33%、91.00%。[生成模式对照](GENERATION_MODE_MATRIX_RESULTS_20261116.md)中默认设置和 `none` 分别为 91.00%、87.33%，各轮 P95 均值为 11.799 秒、1.474 秒。两项实验各有自己的代码与配置。 |
-| 开发集筛选能当正式结果吗？ | [输出长度](OUTPUT_BUDGET_RESULTS_20261116.md)、[思考强度](LOW_REASONING_RESULTS_20261116.md)、[显式指令](PROMPT_DIRECTIVE_RESULTS_20261116.md)、[示例过滤](AVAILABLE_EXAMPLES_RESULTS_20261116.md)和 [p19 请求范围](REQUEST_SCOPE_RESULTS_20261118.md)记录开发集上的候选比较。分数只用于各自的筛选。 |
-| 规则修复验证了什么？ | [会员订单占比](MEMBER_PENETRATION_FIX_20261116.md)用 12 个场景共 24 项检查验证业务计算。[SQL 提取](SQL_EXTRACTION_20261116.md)、[结果检查](RESULT_CHECKER_20261116.md)、[提示词一致性](PROMPT_DETERMINISM_20261116.md)和[中断计时](BUDGET_TIMINGS_FIX_20261116.md)检查特定环节，未据此更新模型正确率。 |
+| 开发集筛选能当正式结果吗？ | [输出长度](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/OUTPUT_BUDGET_RESULTS_20261116.md)、[思考强度](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/LOW_REASONING_RESULTS_20261116.md)、[显式指令](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/PROMPT_DIRECTIVE_RESULTS_20261116.md)、[示例过滤](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/AVAILABLE_EXAMPLES_RESULTS_20261116.md)和 [p19 请求范围](REQUEST_SCOPE_RESULTS_20261118.md)记录开发集上的候选比较。分数只用于各自的筛选。 |
+| 规则修复验证了什么？ | [会员订单占比](MEMBER_PENETRATION_FIX_20261116.md)用 12 个场景共 24 项检查验证业务计算。[SQL 提取](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/SQL_EXTRACTION_20261116.md)、[结果检查](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/RESULT_CHECKER_20261116.md)、[提示词一致性](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/PROMPT_DETERMINISM_20261116.md)和[中断计时](BUDGET_TIMINGS_FIX_20261116.md)检查特定环节，未据此更新模型正确率。 |
 
 ### 2026-11-15 Benchmark v2 冻结快照
 
