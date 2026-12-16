@@ -3282,6 +3282,7 @@
     }
 
     function renderEvaluationReport(report) {
+      const scoreLabel = report.dryRun ? 'Gold 自检通过率' : 'SQL 执行准确率';
       const categoryLabels = {
         RETRIEVAL: '检索不足', GENERATION: '生成失败', VALIDATION: '校验拒绝',
         EXECUTION: '执行失败', TIMEOUT: '请求超时', CLARIFICATION: '需要澄清',
@@ -3312,10 +3313,15 @@
             <span class="el-tag ${report.passedEvidenceAudit === false ? 'el-tag-warning' : 'el-tag-success'}">只读证据</span>
           </div>
           <div class="eval-kpi-grid">
-            <div class="eval-kpi"><div class="eval-kpi-label">题目数</div><div class="eval-kpi-value tabular-nums">${evalNumber(report.sampleCount)}</div></div>
-            <div class="eval-kpi"><div class="eval-kpi-label">准确率</div><div class="eval-kpi-value tabular-nums">${evalPercent(report.accuracy)}</div></div>
+            <div class="eval-kpi"><div class="eval-kpi-label">可评分作答数</div><div class="eval-kpi-value tabular-nums">${evalNumber(report.sampleCount)}</div></div>
+            <div class="eval-kpi"><div class="eval-kpi-label">${scoreLabel}</div><div class="eval-kpi-value tabular-nums">${evalPercent(report.accuracy)}</div></div>
             <div class="eval-kpi"><div class="eval-kpi-label">SQL 有效率</div><div class="eval-kpi-value tabular-nums">${evalPercent(report.sqlValidRate)}</div></div>
             <div class="eval-kpi"><div class="eval-kpi-label">P95 / P50</div><div class="eval-kpi-value tabular-nums" style="font-size: 16px;">${evalNumber(report.p95LatencyMs)} / ${evalNumber(report.p50LatencyMs)} ms</div></div>
+          </div>
+          <div class="eval-report-note">
+            ${report.dryRun
+              ? 'Gold 自检用参考 SQL 验证评测流程，跳过模型生成。'
+              : 'SQL 执行准确率按结果与参考答案一致的作答占比计算。SQL 有效率只要求执行成功。两者都以可评分作答数为分母。'}
           </div>
           <div class="eval-meta-grid">
             <div class="eval-meta-item"><span class="eval-meta-label">正确数</span><span class="eval-meta-value tabular-nums">${evalNumber(report.correct)}</span></div>
@@ -3344,7 +3350,7 @@
 
           <div class="eval-section-title">按难度层</div>
           <div class="table-responsive-box">
-            <table class="corp-table"><thead><tr><th>层级</th><th>题数</th><th>正确</th><th>准确率</th><th>SQL 有效</th><th>P95</th></tr></thead><tbody>
+            <table class="corp-table"><thead><tr><th>层级</th><th>可评分作答数</th><th>正确数</th><th>${scoreLabel}</th><th>SQL 有效数</th><th>P95</th></tr></thead><tbody>
               ${layerRows || '<tr><td colspan="6">报告未提供难度层明细</td></tr>'}
             </tbody></table>
           </div>

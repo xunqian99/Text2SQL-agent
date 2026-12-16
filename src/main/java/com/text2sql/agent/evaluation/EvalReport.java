@@ -9,7 +9,7 @@ import java.util.Map;
  * <p><b>为什么要把「元信息」和「指标」放在同一份文件里</b>
  *
  * <p>ROADMAP 5.5 要求每次评估都记录代码版本、prompt 版本、模型版本、时间戳。
- * 原因是数字本身没有意义——「准确率 63%」这句话在换了模型或改了 prompt 之后
+ * 原因是数字本身没有意义——「SQL 执行准确率 63%」这句话在换了模型或改了 prompt 之后
  * 就不再指向同一件事。把元信息和指标绑在一个文件里，任何一份报告都能独立回答
  * 「这是什么时候、用什么配置、跑出来的数字」。分开存的话，过两周就没人能
  * 对上号了。
@@ -82,12 +82,11 @@ public record EvalReport(
     }
 
     /**
-     * 阶段 5 自纠错统计，单独记录收益和代价，避免把第二次调用藏进准确率。
+     * 阶段 5 自纠错统计，单独记录收益和代价，避免把第二次调用藏进 SQL 执行准确率。
      *
      * @param trigger            触发条件：{@code ERRORS_ONLY} 为线上可复现，
      *                           {@code ERRORS_AND_MISMATCH} 为评估专用的上限实验
-     * @param firstAttemptCorrect 首次生成就答对的条数。最终准确率减去它，
-     *                            才是自纠错真正救回来的数量
+     * @param firstAttemptCorrect 首次生成就答对的条数，和最终答对数使用相同的计数单位
      * @param retriedCount       实际触发重试的条数
      * @param recoveredCount     重试后由错转对的条数
      * @param extraLatencyMs     重试额外消耗的模型时间合计
@@ -110,9 +109,9 @@ public record EvalReport(
      *
      * <p><b>为什么单列一组指标，而不是并进 Overall</b>
      *
-     * <p>执行准确率回答「系统答对了多少」，召回率回答「检索选对了多少」。
+     * <p>SQL 执行准确率回答「系统答对了多少」，召回率回答「检索选对了多少」。
      * 两者是**不同层**的问题，混在一张表里会让人误以为它们是同一层的指标。
-     * 更实际的理由：执行准确率受模型能力影响，召回率只受检索影响——
+     * SQL 执行准确率受模型能力影响，召回率只受检索影响——
      * 把召回率单独放，才能做到「换模型时召回率不变」这个应该成立的断言。
      * 如果它们混在一起，换模型后所有数字都在动，就无法归因。
      *
@@ -164,9 +163,9 @@ public record EvalReport(
      * 一组指标。整体和分层用同一个结构，这样「整体」和「某一层」的
      * 字段含义完全一致，写报告时不需要为两者各写一套格式化逻辑。
      *
-     * @param total          评估项总数
-     * @param executionAccuracy 执行准确率 = 结果集一致的条数 / 总数。主指标
-     * @param sqlValidRate    SQL 有效率 = 通过校验且执行成功的比例。用来区分「生成错误」和「执行错误」
+     * @param total          可评分作答数，排除参考 SQL 执行失败的条目
+     * @param executionAccuracy SQL 执行准确率 = 执行成功且结果与参考答案一致的作答数 / 可评分作答数。自检模式下表示 Gold 自检通过率
+     * @param sqlValidRate    SQL 有效率 = 通过校验且执行成功的作答数 / 可评分作答数
      * @param rewrittenCount  靠补 LIMIT 救回来的条数。这部分成功不能算模型能力
      * @param avgPromptTokens 平均 prompt token。阶段 2 要靠它证明检索降低了上下文
      * @param avgLatencyMs    平均端到端延迟

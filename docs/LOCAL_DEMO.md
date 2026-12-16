@@ -49,7 +49,7 @@ $env:AGENT_PERSISTENCE_ENABLED = 'false'
 powershell -ExecutionPolicy Bypass -File scripts/run_eval.ps1 -Split all -DryRun
 ```
 
-脚本默认使用端口 `18080`，运行后退出。查看 `reports/eval-*-dryrun.json` 中本次报告。预期 **200/200**，表示参考 SQL 能在当前库中通过校验、执行与结果比对。这一步需要 PostgreSQL，跳过模型生成，无法衡量模型正确率。
+脚本默认使用端口 `18080`，运行后退出。查看 `reports/eval-*-dryrun.json` 中本次报告。预期 **200/200**，表示参考 SQL 能在当前库中通过校验、执行与结果比对。这一步需要 PostgreSQL，跳过模型生成，面板显示的是 Gold 自检通过率，无法据此评估模型生成的 SQL 执行准确率。
 
 ## 4. 启动工作台并检查状态
 

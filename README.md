@@ -73,23 +73,29 @@ flowchart LR
 
 ## 如何判断答案是否正确
 
-原始题库有 [200 道题](data/eval)，开发集和评测集各 100 道。每次将生成 SQL 的查询结果与参考结果比较。三轮评测使用同一组 100 道题，分母是 300 次作答。SQL 有效率统计成功执行的查询，结果正确率还要求返回的数据与参考答案一致。
+在 [V3 评测集的 p21 三轮回归](docs/EVALUATION.md#p21-三轮回归)中，系统对同一组 100 道题各作答三次。300 次请求中有 268 次返回查询结果，其中 256 次与参考 SQL 的结果一致。其余 32 次请求中，23 次超时，9 次需要澄清。
+
+| 指标 | 计算方法 | p21 历史结果 |
+|---|---|---:|
+| **SQL 执行准确率**（Execution Accuracy） | 执行成功且结果与参考答案一致的作答数 ÷ 全部可评分作答数 | **256/300（85.33%）** |
+| **已回答问题正确率** | 结果与参考答案一致的作答数 ÷ 返回查询结果的作答数 | **256/268（95.52%）** |
+| 回答覆盖率 | 返回查询结果的作答数 ÷ 全部可评分作答数 | 268/300（89.33%） |
+
+这批报告用 `SUCCESS` 标记返回结果的作答，回答覆盖率与 SQL 有效率相同。SQL 执行准确率包含超时和澄清造成的失分，未达到该阶段 89% 的目标。
 
 <details>
-<summary>查看两个历史版本的三轮结果与来源</summary>
+<summary>查看原评测集上 p15 和 p18 的三轮结果与来源</summary>
 
-以 p15 为例，279 次查询能执行，其中 256 次答案正确。
-
-| 历史版本 | 三轮答对数（每轮 100 题） | SQL 有效率 | 结果正确率 |
+| 历史版本 | 三轮答对数（每轮 100 题） | SQL 执行准确率 | SQL 有效率 |
 |---|---|---:|---:|
-| [p15 · 2026-11-17](docs/archive/evaluation/STAGE2_REGRESSION_RESULTS_20261117.md) | 84 / 84 / 88 | 279/300 · 93.00% | 256/300 · 85.33% |
-| [p18 · 2026-11-18](docs/archive/evaluation/STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md) | 81 / 76 / 77 | 268/300 · 89.33% | 234/300 · 78.00% |
+| [p15 · 2026-11-17](docs/archive/evaluation/STAGE2_REGRESSION_RESULTS_20261117.md) | 84 / 84 / 88 | 256/300 · 85.33% | 279/300 · 93.00% |
+| [p18 · 2026-11-18](docs/archive/evaluation/STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md) | 81 / 76 / 77 | 234/300 · 78.00% | 268/300 · 89.33% |
 
-两次历史回归均未达到该阶段 89% 的目标。这组题已多次用于迭代，结果只用于内部回归。
+这两个版本使用[原题库](data/eval)中的 100 道评测题。V3 修改过题意和参考 SQL，跨题集的差值不能直接归因于模型或提示词。
 
 </details>
 
-源码中的[提示词版本](src/main/java/com/text2sql/agent/generation/PromptTemplate.java)已到 p22，尚无对应这个代码快照的同条件三轮成绩。可[离线复算历史报告](docs/EVALUATION.md#读取仓库里的历史结果)，也可查看[评测方法](docs/EVALUATION.md)和[原始报告索引](reports/README.md)。
+源码中的[提示词版本](src/main/java/com/text2sql/agent/generation/PromptTemplate.java)已到 p22，尚无对应这个代码快照的同条件三轮成绩。可[离线复算 p15 和 p18 的历史报告](docs/EVALUATION.md#读取仓库里的历史结果)，也可查看[评测方法](docs/EVALUATION.md)和[原始报告索引](reports/README.md)。
 
 开发者可以在项目根目录运行 `mvn test`。具体测试范围取决于本机环境，查看 Maven 输出中的执行数与跳过数。[持续集成配置](.github/workflows/ci.yml)
 

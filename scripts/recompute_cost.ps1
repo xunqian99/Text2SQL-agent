@@ -64,7 +64,7 @@ $rows = foreach ($file in $Reports) {
         报告       = Split-Path $file -Leaf
         模型       = $r.meta.model
         样本数     = $o.total
-        准确率     = '{0:P1}' -f $o.executionAccuracy
+        'SQL 执行准确率' = '{0:P1}' -f $o.executionAccuracy
         输入token  = [int]$totalPrompt
         输入成本元 = [math]::Round($totalPrompt / 1000 * $InputPricePer1k, 4)
     }

@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * 评估运行器：把评估集跑一遍，产出准确率报告。
+ * 评估运行器：把评估集跑一遍，生成 SQL 执行准确率报告。
  *
  * <p>对应 ROADMAP 阶段 1 第 6 步，也是第 5 节评估体系的最小实现。
  * 它复用 {@link Text2SqlOrchestrator} 的同一条链路——评估跑的就是线上行为，
@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
  * 做成启动参数（{@code --agent.eval.enabled=true}）则是一条命令跑完、
  * 日志里看进度、退出码表示成败，最简单也最够用。
  *
- * <p><b>执行准确率是怎么算的</b>
+ * <p><b>SQL 执行准确率是怎么算的</b>
  *
  * <p>不是比 SQL 字符串，而是把两条 SQL 都执行一遍，比较结果集。
  * 「同一个问题有无数种正确写法」是 Text2SQL 评估的第一原则，
@@ -170,14 +170,14 @@ public class EvalRunner implements ApplicationRunner {
             if ((i + 1) % 10 == 0 || i == items.size() - 1) {
                 long graded = outcomes.stream().filter(o -> !o.goldBroken()).count();
                 long done = outcomes.stream().filter(ItemOutcome::correct).count();
-                log.info("进度 {}/{}，当前准确率 {}%（已排除 gold 不可执行条目 {} 条）",
-                        i + 1, items.size(), pct(done, graded), outcomes.size() - graded);
+                log.info("进度 {}/{}，当前{} {}%（已排除 gold 不可执行条目 {} 条）",
+                        i + 1, items.size(), scoreLabel(dryRun), pct(done, graded), outcomes.size() - graded);
             }
         }
 
         long goldBrokenCount = outcomes.stream().filter(ItemOutcome::goldBroken).count();
         if (goldBrokenCount > 0) {
-            log.warn("本轮有 {} 条评估项的 gold_sql 执行失败，已从准确率分母中剔除——"
+            log.warn("本轮有 {} 条评估项的 gold_sql 执行失败，已从可评分作答中排除——"
                     + "这是评估集的问题，不是模型的问题，请修正 data/eval 里对应的 SQL", goldBrokenCount);
         }
 
@@ -345,7 +345,7 @@ public class EvalRunner implements ApplicationRunner {
         Map<String, List<ItemOutcome>> grouped = new LinkedHashMap<>();
         for (ItemOutcome outcome : outcomes) {
             // gold 跑不通的条目与总体口径保持一致：不进分组。
-            // 否则总体准确率已排除它、分层数字里却还含它，两处数字对不上。
+            // 否则总体 SQL 执行准确率已排除它、分层数字里却还含它，两处数字对不上。
             if (outcome.goldBroken()) {
                 continue;
             }
@@ -439,7 +439,7 @@ public class EvalRunner implements ApplicationRunner {
      *
      * <p>期望结果由**当场执行 gold_sql** 得到，而不是读 {@code gold_results.json}
      * 快照。被否掉的方案是读快照——它更快，但一旦数据库被重建、或 gold_sql 被修正，
-     * 快照就和事实分叉了，而分叉会表现为「准确率莫名其妙地掉」，排查成本极高。
+     * 快照就和事实分叉了，而分叉会表现为 SQL 执行准确率异常下降，排查成本极高。
      * 当场执行多花几十毫秒，换来「期望值永远等于当前库的真实答案」。
      */
     private ItemOutcome evaluateOne(EvalItem item, boolean dryRun, List<EvaluationEvidence> evidence) {
@@ -588,7 +588,7 @@ public class EvalRunner implements ApplicationRunner {
     /** 把一组评估项聚合成指标。整体与分层共用这一个方法，保证口径一致。 */
     private EvalReport.Overall aggregate(List<ItemOutcome> outcomes) {
         // gold 本身跑不通的条目从分母里剔除。
-        // 否则「评估集写错了」会被算成「模型答错了」，准确率被一个与模型无关的
+        // 否则「评估集写错了」会被算成「模型答错了」，SQL 执行准确率被一个与模型无关的
         // 因素拉低，而且失败列表里还会显示成模型的问题，归因直接被带偏。
         List<ItemOutcome> graded = outcomes.stream().filter(o -> !o.goldBroken()).toList();
         int total = graded.size();
@@ -624,6 +624,10 @@ public class EvalRunner implements ApplicationRunner {
         return sorted.get(Math.max(0, Math.min(index, sorted.size() - 1)));
     }
 
+    private static String scoreLabel(boolean dryRun) {
+        return dryRun ? "Gold 自检通过率" : "SQL 执行准确率";
+    }
+
     private void printSummary(EvalReport report) {
         StringBuilder sb = new StringBuilder();
         sb.append("\n================ 评估结果 ================\n");
@@ -637,8 +641,9 @@ public class EvalRunner implements ApplicationRunner {
         sb.append(String.format("样本数    : %d%n", meta.itemCount()));
         sb.append(String.format("schema    : %d 张表%n", meta.schemaTableCount()));
         sb.append("\n");
-        appendRow(sb, "分组", report.overall());
-        report.byLayer().forEach((layer, o) -> appendRow(sb, layer, o));
+        String metric = scoreLabel(meta.dryRun());
+        appendRow(sb, "总体", metric, report.overall());
+        report.byLayer().forEach((layer, o) -> appendRow(sb, layer, metric, o));
         appendByTableCount(sb, report);
         appendRetrieval(sb, report);
         sb.append("\n失败案例数: ").append(report.failures().size()).append("\n");
@@ -650,7 +655,7 @@ public class EvalRunner implements ApplicationRunner {
     }
 
     /**
-     * 打印「按 gold 表数分组」的准确率。
+     * 打印「按 gold 表数分组」的 SQL 执行准确率。
      *
      * <p>单独一段打印，是因为它是**阶段 3 的主证据**：join 路径规划只在
      * 表多的时候起作用，所以要看的是「4+ 表那一档涨了多少」，
@@ -663,8 +668,8 @@ public class EvalRunner implements ApplicationRunner {
         }
         sb.append("\n---- 按 gold 表数分组（阶段 3 主指标）----\n");
         byTableCount.forEach((bucket, o) ->
-                sb.append(String.format("%-8s 准确率 %6.2f%% (%d/%d)%n",
-                        bucket, o.executionAccuracy() * 100, o.correct(), o.total())));
+                sb.append(String.format("%-8s %s %6.2f%% (%d/%d)%n",
+                        bucket, scoreLabel(report.meta().dryRun()), o.executionAccuracy() * 100, o.correct(), o.total())));
     }
 
     /**
@@ -672,7 +677,7 @@ public class EvalRunner implements ApplicationRunner {
      *
      * <p>分开打印而不是并进上面那张表，理由是这两组数字回答不同的问题：
      * 上面是「答对了多少」，这里是「检索选对了多少」。混在一起看，
-     * 当准确率掉的时候无法立刻判断是检索退化还是模型退化。
+     * 当 SQL 执行准确率下降时无法立刻判断是检索退化还是模型退化。
      */
     private void appendRetrieval(StringBuilder sb, EvalReport report) {
         EvalReport.Retrieval retrieval = report.retrieval();
@@ -694,9 +699,9 @@ public class EvalRunner implements ApplicationRunner {
                         c.id(), c.missing(), truncate(c.question(), 40))));
     }
 
-    private static void appendRow(StringBuilder sb, String label, EvalReport.Overall o) {
-        sb.append(String.format("%-24s 准确率 %6.2f%% (%d/%d) | SQL有效 %6.2f%% | 补LIMIT %d | tokens %.0f | 延迟 avg %.0fms p50 %dms p95 %dms | 成本 avg %.6f元%n",
-                label, o.executionAccuracy() * 100, o.correct(), o.total(),
+    private static void appendRow(StringBuilder sb, String label, String metric, EvalReport.Overall o) {
+        sb.append(String.format("%-24s %s %6.2f%% (%d/%d) | SQL 有效率 %6.2f%% | 补LIMIT %d | tokens %.0f | 延迟 avg %.0fms p50 %dms p95 %dms | 成本 avg %.6f元%n",
+                label, metric, o.executionAccuracy() * 100, o.correct(), o.total(),
                 o.sqlValidRate() * 100, o.rewrittenCount(),
                 o.avgPromptTokens(), o.avgLatencyMs(), o.p50LatencyMs(), o.p95LatencyMs(), o.avgCostYuan()));
     }
@@ -756,7 +761,7 @@ public class EvalRunner implements ApplicationRunner {
              * 这一条的 gold_sql 本身就跑不通。
              *
              * <p>它和「模型答错」必须分开：gold 坏掉时模型再怎么答也不可能对上，
-             * 计入准确率就等于用评估集的错误去惩罚模型。统计时这类条目
+             * 计入 SQL 执行准确率就等于用评估集的错误去惩罚模型。统计时这类条目
              * 从分母里剔除，并单独报数。
              */
             boolean goldBroken) {
@@ -829,7 +834,7 @@ public class EvalRunner implements ApplicationRunner {
          * SQL 是否「有效」：通过校验并成功执行。
          *
          * <p>这个指标的作用是把两类失败分开：模型压根没生成可用的 SQL（生成层问题），
-         * 和生成的 SQL 能跑但答案不对（语义问题）。只有准确率一个数字时，
+         * 和生成的 SQL 能跑但答案不对（语义问题）。只有 SQL 执行准确率一个数字时，
          * 你无法判断该去改 prompt 还是改 schema 描述。
          */
         boolean sqlValid() {

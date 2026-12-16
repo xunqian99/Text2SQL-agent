@@ -36,7 +36,7 @@
 
 原型阶段编号描述功能建设顺序。后续工作有两条各自独立的路线。
 
-- [质量改进计划](IMPROVEMENT_PLAN.md#3-阶段计划)以正确率、耗时和成本为验收条件。源码使用 p22 提示词，目前没有同条件三轮成绩证明它达到 89% 的正确率目标。性能专项处于[暂缓状态](archive/experiments/STAGE3_DEFERRAL_20261116.md)。
+- [质量改进计划](IMPROVEMENT_PLAN.md#3-阶段计划)以 SQL 执行准确率、耗时和成本为验收条件。源码使用 p22 提示词，目前尚无同条件三轮成绩证明其 SQL 执行准确率达到 89%。性能专项处于[暂缓状态](archive/experiments/STAGE3_DEFERRAL_20261116.md)。
 - [销售分析工作台](workbench/SALES_ANALYSIS_WORKBENCH_ROADMAP.md)按 A-1 至 E-1 追踪功能。页面追问走业务问数接口。固定 SQL 模板属于独立服务组件，验证范围见[两条路径的区别](guide.md#页面追问和固定模板怎样区分)。
 
 早期技术选型、原型各阶段的单轮实验和时间表可查阅[完整历史路线图](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/ROADMAP.md)。引用成绩时请同时核对[题库与版本](EVALUATION.md#历史正式回归)。

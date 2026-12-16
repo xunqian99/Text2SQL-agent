@@ -514,7 +514,7 @@ POST /api/analysis/{analysisId}/close
 
 使用固定候选版本统一验证：
 
-- 结果正确率。
+- SQL 执行准确率。
 - 多轮上下文正确率。
 - 延迟。
 - Token。
