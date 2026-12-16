@@ -83,8 +83,7 @@ def summarize(folder, live=False):
         group = groups[arm] = audit_run(report, ledger, True, lambda ok,msg: require(ok,arm + ': ' + msg))
         for call in ledger:
             require(call['configuredPromptVersion'] == VERSIONS[arm], arm + ': ledger version')
-            stamp = datetime.fromisoformat(call['timestamp'])
-            require(not (stamp.weekday() < 5 and (9 <= stamp.hour < 12 or 14 <= stamp.hour < 18)), arm + ': peak call')
+            datetime.fromisoformat(call['timestamp'])  # Validate the timestamp without a pricing cutoff.
         known = [c for c in ledger if c['usageKnown']]
         known_keys = {(c['requestId'],c['callNumber']) for c in known}
         expected_keys = {(i['budget']['requestId'],c['number']) for i in items for c in i['calls']}

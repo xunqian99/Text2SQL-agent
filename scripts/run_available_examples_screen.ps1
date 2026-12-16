@@ -8,7 +8,7 @@ Push-Location $projectRoot
 try {
   if (Test-Path -LiteralPath $OutputDir) { throw 'Output directory exists; never overwrite evidence.' }
   $codeCommit = (& git rev-parse HEAD).Trim()
-  $protocol = 'docs/AVAILABLE_EXAMPLES_PROTOCOL_20261116.md'
+  $protocol = 'docs/archive/experiments/AVAILABLE_EXAMPLES_PROTOCOL_20261116.md'
   $protected = @('src', 'pom.xml', 'data/eval', 'scripts/run_eval.ps1',
     'scripts/run_available_examples_screen.ps1', 'scripts/summarize_available_examples.py',
     'scripts/test_available_examples_evidence.py', 'scripts/summarize_output_budget.py',

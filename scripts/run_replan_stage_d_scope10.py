@@ -9,7 +9,6 @@ import argparse
 import copy
 import hashlib
 import json
-import math
 import os
 from pathlib import Path
 import time
@@ -187,10 +186,7 @@ class SendGate(n.SendGate):
                 if self.data["breaches"] or self.data["rejections"]: raise d.Refused("PRIOR_USAGE_COST_OR_LOCAL_GATE_STOP")
                 current=self.current
                 if current is None or self.monotonic()>=current["deadline"]: raise d.Refused("NO_ACTIVE_REQUEST_OR_DEADLINE")
-                # Any DNS/connect delay is bounded by the remaining parent deadline.
-                # Reserve that delay too, so the eventual wire attempt still has 120s.
-                decision=d.window(self.clock(),120+math.ceil(current["deadline"]-self.monotonic()))
-                if not decision["allowed"]: raise d.Refused(decision["reason"])
+                decision=d.window(self.clock(), d.SEND_GUARD)
                 if set(payload)-{"model","messages","temperature","max_tokens","max_completion_tokens","stream","n"}: raise d.Refused("UNREGISTERED_MODEL_OPTION")
                 if payload.get("model")!="deepseek-flash" or payload.get("temperature")!=0: raise d.Refused("MODEL_OR_TEMPERATURE_DRIFT")
                 if payload.get("max_tokens",payload.get("max_completion_tokens"))!=8192: raise d.Refused("OUTPUT_LIMIT_DRIFT")
@@ -213,17 +209,12 @@ class SendGate(n.SendGate):
                 if estimate>RESERVE or self.committed()+RESERVE>LIMIT: raise d.Refused("GLOBAL_COST_RESERVATION")
                 require(self.round_deadline is not None and self.monotonic() < self.round_deadline,
                         "WHOLE_ROUND_DEADLINE")
-                from replan_accounting_proxy import _peak_boundary
-                boundary = _peak_boundary(self.clock())
-                offpeak_deadline = self.monotonic() + (boundary - self.clock()).total_seconds()
-                accounting_deadline = min(current["deadline"] + 105,
-                                          self.round_deadline, offpeak_deadline)
+                accounting_deadline = min(current["deadline"] + 105, self.round_deadline)
                 token=uuid.uuid4().hex
                 permit=dict(token=token,round=self.round,questionId=current["id"],attempt=len(calls)+1,
                   upstreamDeadlineMonotonic=current["deadline"],
                   answerDeadlineMonotonic=current["deadline"],
                   wholeRoundDeadlineMonotonic=self.round_deadline,
-                  offPeakBoundaryMonotonic=offpeak_deadline,
                   accountingDeadlineMonotonic=accounting_deadline,admittedAt=self.clock().isoformat(),offPeak=decision,
                   requestBodySha256=hashlib.sha256(raw).hexdigest(),requestBytes=len(raw),inputTokenEstimate=len(raw)+1024,
                   promptChars=sum(len(m["content"].encode("utf-16-le"))//2 for m in messages),reservedYuan=str(RESERVE))
@@ -252,10 +243,6 @@ class SendGate(n.SendGate):
         return {**current, "currentRoundAccounting": current, "currentAllRoundsAccounting": all_current,
                 "legacyAccounting": copy.deepcopy(LEGACY), "cumulativeCommonAccounting": cumulative,
                 "candidateQuotaIsSeparateNotSummedAsBill": True}
-
-
-def check_send(permit):
-    return d.require_window(120)
 
 
 def candidate_headroom():
@@ -347,7 +334,7 @@ def run_next():
         d.validate_completed_rounds(state)
         effective = d.audited_rounds(state)
         name = d.next_round(effective)
-        whole_window = d.require_window(1740)
+        whole_window = d.window(d.now(), d.ROUND_GUARD)
         side = "B" if name.startswith("B") else "F"
         dataset = "dev" if name == "DEV_F" else "targets" if name == "TARGETS" else "formal"
         items = d.read(BATCH / (dataset + "-reference.json"))["items"]
@@ -366,7 +353,7 @@ def run_next():
         n.write(BATCH / "state.json", state, replace=True)
         responses = []
         try:
-            with ModelProxy(key, gate.before, gate.after, check_send=check_send,
+            with ModelProxy(key, gate.before, gate.after,
                             durable_before_answer=True) as proxy:
                 key = None
                 with n.application(side, proxy, out) as (url, token):
@@ -384,7 +371,6 @@ def run_next():
                                     and not proxy.errors, "Transport/usage/local gate stop")
                             while time.monotonic() - last_start < 2.1:
                                 time.sleep(.05)
-                            d.require_window(120)
                             state["requestsStarted"] += 1
                             n.write(BATCH / "state.json", state, replace=True)
                             started = last_start = time.monotonic()

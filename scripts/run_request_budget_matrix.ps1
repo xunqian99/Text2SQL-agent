@@ -10,7 +10,7 @@ try {
   if (Test-Path -LiteralPath $OutputDir) { throw 'Output directory already exists; never overwrite evidence.' }
   $codeCommit = (& git rev-parse HEAD).Trim()
   $protected = @('src', 'pom.xml', 'data/eval', 'scripts/run_eval.ps1',
-    'scripts/run_request_budget_matrix.ps1', 'docs/REQUEST_BUDGET_PROTOCOL_20261116.md')
+    'scripts/run_request_budget_matrix.ps1', 'docs/archive/experiments/REQUEST_BUDGET_PROTOCOL_20261116.md')
   if ((& git status --porcelain -- $protected).Count -gt 0) { throw 'Commit protected code, inputs and protocol first.' }
   $frozen = @(& git ls-files -- $protected)
   $hashes = [ordered]@{}

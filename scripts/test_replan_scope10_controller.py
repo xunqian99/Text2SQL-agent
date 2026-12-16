@@ -67,12 +67,12 @@ class ControllerChecks(unittest.TestCase):
         decisions = [dict(questionId="a", answerDeadlineExceeded=True)]
         self.assertEqual(c.deadline_counts(rows, calls, decisions)["timeoutCount"], 1)
 
-    def test_weekend_is_offpeak_but_weekday_peaks_are_rejected(self):
+    def test_weekdays_and_weekends_are_admitted(self):
         zone = c.d.BEIJING
         self.assertTrue(c.d.window(datetime(2026, 11, 21, 14, tzinfo=zone), 1740)["allowed"])
         for hour in (9, 11, 14, 17):
-            self.assertFalse(c.d.window(datetime(2026, 11, 23, hour, tzinfo=zone), 120)["allowed"])
-        self.assertFalse(c.d.window(datetime(2026, 11, 23, 8, 59, tzinfo=zone), 120)["allowed"])
+            self.assertTrue(c.d.window(datetime(2026, 11, 23, hour, tzinfo=zone), 120)["allowed"])
+        self.assertTrue(c.d.window(datetime(2026, 11, 23, 8, 59, tzinfo=zone), 120)["allowed"])
 
     def test_frozen_java_loads_ten_yuan_without_changing_pricing_address(self):
         command = c.app_command("F", 54321, "http://127.0.0.1:59900", self.batch)

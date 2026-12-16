@@ -109,7 +109,7 @@ def prepare():
             dependencies.append(dict(name=entry.rsplit("/", 1)[-1], bytes=archive.getinfo(entry).file_size,
                                      sha256=hashlib.sha256(archive.read(entry)).hexdigest()))
     safe_roots = ["src", "pom.xml", "scripts", *PUBLIC,
-                  "docs/REVISED_IMPROVEMENT_PLAN_20261119.md", "docs/STAGE2_REGRESSION_PROTOCOL_20261117.md"]
+                  "docs/archive/replan/REVISED_IMPROVEMENT_PLAN_20261119.md", "docs/archive/evaluation/STAGE2_REGRESSION_PROTOCOL_20261117.md"]
     protected = files_under(safe_roots)
     protected = {p: value for p, value in protected.items() if "__pycache__/" not in p}
     for name, path in jars.items():

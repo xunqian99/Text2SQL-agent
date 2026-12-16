@@ -80,13 +80,13 @@ $health | ConvertTo-Json -Depth 6
 
 预算关闭时，`limits.requestTimeoutMs` 中显示的 15000 不生效。开启时，多轮改写也占用调用次数。数据库单条查询另有默认 10 秒超时和 200 行返回上限。
 
-应用仅监听本机。普通演示和基线没有应用认证或金额配额。受保护模式还需要独立的 `AGENT_ACCESS_TOKEN`，请按[口令与认证示例](ACCESS_CONTROL_20261117.md)访问页面和接口。默认每次调用预留 0.10 元，总额 1 元，[配置估价](COST_QUOTA_20261117.md)与实际账单可能不同。
+应用仅监听本机。普通演示和基线没有应用认证或金额配额。受保护模式还需要独立的 `AGENT_ACCESS_TOKEN`，请按[口令与认证示例](archive/demo/ACCESS_CONTROL_20261117.md)访问页面和接口。默认每次调用预留 0.10 元，总额 1 元，[配置估价](archive/demo/COST_QUOTA_20261117.md)与实际账单可能不同。
 
 ## 5. 可选的真实问数与澄清
 
 **真实问数和真实评测可能产生费用。** 在启动应用前配置环境变量 `AGENT_LLM_API_KEY`。启动脚本也会读取当前用户永久环境变量。已运行的应用需重启。请勿把密钥写入仓库、截图或命令行参数。
 
-项目对 DeepSeek 调用实行[时段限制](OFFPEAK_EVALUATION_20261117.md)。北京时间周一至周五 09:00–12:00 和 14:00–18:00 暂停发送，默认提前 2 分钟停止接收新调用。周中节假日也按此规则处理。
+当前版本允许全天发起模型请求。单次请求的时间和调用次数仍受预算约束，启用费用配额后还会在发送前预留费用。历史实验中的分时限制仅适用于当时的版本。
 
 在另一个窗口向 `demo` 发送一个口径明确的问题。
 
@@ -102,7 +102,7 @@ $result | ConvertTo-Json -Depth 8
 
 若返回 `SUCCESS`，将 `rows` 中的订单数与初始化记录中的 **54,011** 比较。该数字包含已取消和不可用的订单。如果查询只统计有效订单，结果会不同。`rowCount` 是结果集行数。没有模型密钥时，需生成 SQL 的请求会返回 HTTP 503 和 `NOT_CONFIGURED`。
 
-要验证[连续澄清](CLARIFICATION_REPLIES_20261119.md)，可用新的会话编号依次发送下列两个请求体。
+要验证[连续澄清](archive/semantics/CLARIFICATION_REPLIES_20261119.md)，可用新的会话编号依次发送下列两个请求体。
 
 | 顺序 | POST /api/ask 请求体 | 预期行为 |
 |---|---|---|
@@ -125,7 +125,7 @@ Bash 需在自己的环境中设置数据库连接地址和真实评测所需的
 ## 7. 复现记录与其他入口
 
 - [新库初始化](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/CLEAN_DEMO_ACCEPTANCE_20261116.md)与[空 Maven 缓存构建](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/COLD_BUILD_ACCEPTANCE_20261117.md)均在同一台主机完成。后者记录了 532 个依赖文件、710 项测试和 8 项启动检查。
-- [首轮 HTTP 协议](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/DEMO_HTTP_PROTOCOL_20261116.md)和[后续 20 条真实请求结果](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/DEMO_HTTP_RESULTS_20261117.md)分别记录当时的配置与验收范围。延迟目标见[阶段调整](STAGE3_DEFERRAL_20261116.md)。
+- [首轮 HTTP 协议](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/DEMO_HTTP_PROTOCOL_20261116.md)和[后续 20 条真实请求结果](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/DEMO_HTTP_RESULTS_20261117.md)分别记录当时的配置与验收范围。延迟目标见[阶段调整](archive/experiments/STAGE3_DEFERRAL_20261116.md)。
 
 ### 旧版 Compose 入口，仅限全新演示库
 

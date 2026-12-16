@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Reuses the frozen-runtime/off-peak HTTP runner; references are committed before the one paid run. */
+/** Reuses the frozen-runtime HTTP runner; references are committed before the one paid run. */
 public final class OutputContractHttpProbe {
     public static void main(String[] args) throws Exception {
         if (args.length != 2) throw new IllegalArgumentException("freeze/run NEW_DIRECTORY");

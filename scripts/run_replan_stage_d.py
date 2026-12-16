@@ -35,13 +35,14 @@ BATCH=INITIAL_BATCH/"revision-2"
 INITIAL_PLAN_SHA="fc13d6c9ec0eddb5909c32d93dd69fde3a4ce32632b758fd32674c90025813ce"
 REVIEW_ROOT=BASE/"independent-review/submission-2"
 PROTOCOL=ROOT/"docs/REPLAN_STAGE_D_PROTOCOL_20261119.md"
-JAVA=Path(r"C:\Users\xunqian\.jdks\corretto-21.0.11\bin\java.exe")
-JAVAC=JAVA.with_name("javac.exe")
+JAVA_BIN = Path(os.environ["JAVA_HOME"]) / "bin" if os.environ.get("JAVA_HOME") else None
+JAVA = JAVA_BIN / ("java.exe" if os.name == "nt" else "java") if JAVA_BIN else "java"
+JAVAC = JAVA_BIN / ("javac.exe" if os.name == "nt" else "javac") if JAVA_BIN else "javac"
 BEIJING=timezone(timedelta(hours=8))
 ORDER=("DEV_F","TARGETS","B1","F1","F2","B2","B3","F3","U_B","U_F")
 FORMAL=("B1","F1","F2","B2","B3","F3")
-ROUND_GUARD=1740
-SEND_GUARD=120
+ROUND_GUARD=0
+SEND_GUARD=0
 LIMIT=Decimal("1.00")
 RESERVE=Decimal("0.10")
 MAX_REQUESTS=902
@@ -101,24 +102,9 @@ def clean_env():
 
 
 def window(at,guard):
-    if at.tzinfo is None or guard<=0 or guard>86400: raise Refused("Invalid clock/guard")
-    local=at.astimezone(BEIJING); end=at+timedelta(seconds=guard)
-    for offset in range(2):
-        day=local.date()+timedelta(days=offset)
-        if day.weekday()>=5: continue
-        for start_h,end_h in ((9,12),(14,18)):
-            left=datetime.combine(day,datetime.min.time(),BEIJING)+timedelta(hours=start_h)
-            right=left+timedelta(hours=end_h-start_h)
-            if at<right and end>=left:
-                return dict(allowed=False,reason="PEAK_HOURS" if at>=left else "PEAK_BOUNDARY_RESERVE",
-                            checkedAt=at.isoformat(),nextAllowedAt=right.isoformat(),guardSeconds=guard)
-    return dict(allowed=True,reason="OFF_PEAK",checkedAt=at.isoformat(),guardSeconds=guard)
-
-
-def require_window(guard):
-    result=window(now(),guard)
-    if not result["allowed"]: raise Refused(result["reason"]+"; next="+result["nextAllowedAt"])
-    return result
+    """Retain the receipt format for accounting. No time-of-day restriction."""
+    if at.tzinfo is None or guard < 0 or guard > 86400: raise Refused("Invalid clock/guard")
+    return dict(allowed=True,reason="ALL_HOURS",checkedAt=at.isoformat(),guardSeconds=0)
 
 
 @contextmanager
@@ -342,10 +328,7 @@ class SendGate:
                 if self.data["breaches"] or self.data["rejections"]: raise Refused("PRIOR_USAGE_COST_OR_LOCAL_GATE_STOP")
                 current=self.current
                 if current is None or self.monotonic()>=current["deadline"]: raise Refused("NO_ACTIVE_REQUEST_OR_DEADLINE")
-                # Any DNS/connect delay is bounded by the remaining parent deadline.
-                # Reserve that delay too, so the eventual wire attempt still has 120s.
-                decision=window(self.clock(),SEND_GUARD+math.ceil(current["deadline"]-self.monotonic()))
-                if not decision["allowed"]: raise Refused(decision["reason"])
+                decision=window(self.clock(),SEND_GUARD)
                 if set(payload)-{"model","messages","temperature","max_tokens","max_completion_tokens","stream","n"}: raise Refused("UNREGISTERED_MODEL_OPTION")
                 if payload.get("model")!="deepseek-flash" or payload.get("temperature")!=0: raise Refused("MODEL_OR_TEMPERATURE_DRIFT")
                 if payload.get("max_tokens",payload.get("max_completion_tokens"))!=8192: raise Refused("OUTPUT_LIMIT_DRIFT")
@@ -714,7 +697,7 @@ def run_next():
         for path,value in preflight["evidence"].items():
             if sha(ROOT/path)!=value: raise Refused("Preflight evidence drift")
         effective=audited_rounds(state)
-        name=next_round(effective); whole_window=require_window(ROUND_GUARD)
+        name=next_round(effective); whole_window=window(now(),ROUND_GUARD)
         side="B" if name.startswith("B") else "F"
         dataset="dev" if name=="DEV_F" else "targets" if name=="TARGETS" else "formal"
         prepared=read(BATCH/(dataset+"-reference.json")); items=prepared["items"]
@@ -736,7 +719,6 @@ def run_next():
                             if time.monotonic()-began>1620: raise Refused("Round elapsed bound; preserve interruption")
                             if gate.data["breaches"] or gate.data["rejections"] or proxy.errors: raise Refused("Transport/usage/local gate stop")
                             while time.monotonic()-last_start<2.1: time.sleep(.05)
-                            require_window(SEND_GUARD)
                             state["requestsStarted"]+=1; write(BATCH/"state.json",state,replace=True)
                             started=time.monotonic(); last_start=started; gate.begin(item,started+15)
                             evidence=out/"http-answers"/(item["id"]+".json")

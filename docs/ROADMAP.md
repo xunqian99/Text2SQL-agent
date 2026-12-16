@@ -29,14 +29,14 @@
 | 0–1 数据准备与基础查询 | 如何验证数据库、题库和执行过程？ | [本机演示与参考 SQL 自检](LOCAL_DEMO.md) |
 | 2–3 结构检索与关联规划 | 哪些表相关，如何找到可用的连接路径？ | [选表证据](guide.md#选表时怎样保留证据) · [关联路径规划](guide.md#连通性修复与关联路径规划) |
 | 4 业务语义 | 销售额是否含运费，哪些问题需要先澄清？ | [指标定义](../src/main/resources/schema/metrics.yml) · [澄清规则](../src/main/resources/schema/ambiguities.yml) |
-| 5 校验与纠错 | 如何限制 SQL 的执行范围，重试是否改善结果？ | [校验与重试](guide.md#执行重试与费用) · [四组对照](ABLATION_RESULTS_20261116.md) |
-| 6–7 观测与交付 | 如何定位某一次回答，核对效果和成本？ | [逐题回放](COURSE_DESIGN_P2_REPLAY_20261121.md) · [本机验收](STAGE4_ACCEPTANCE_MATRIX_20261117.md) |
+| 5 校验与纠错 | 如何限制 SQL 的执行范围，重试是否改善结果？ | [校验与重试](guide.md#执行重试与费用) · [四组对照](archive/experiments/ABLATION_RESULTS_20261116.md) |
+| 6–7 观测与交付 | 如何定位某一次回答，核对效果和成本？ | [逐题回放](testing/QUERY_REPLAY.md) · [本机验收](archive/demo/STAGE4_ACCEPTANCE_MATRIX_20261117.md) |
 
 ## 3. 当前进度
 
 原型阶段编号描述功能建设顺序。后续工作有两条各自独立的路线。
 
-- [质量改进计划](IMPROVEMENT_PLAN.md#3-阶段计划)以正确率、耗时和成本为验收条件。源码使用 p22 提示词，目前没有同条件三轮成绩证明它达到 89% 的正确率目标。性能专项处于[暂缓状态](STAGE3_DEFERRAL_20261116.md)。
-- [销售分析工作台](SALES_ANALYSIS_WORKBENCH_ROADMAP.md)按 A-1 至 E-1 追踪功能。页面追问走业务问数接口。固定 SQL 模板属于独立服务组件，验证范围见[两条路径的区别](guide.md#页面追问和固定模板怎样区分)。
+- [质量改进计划](IMPROVEMENT_PLAN.md#3-阶段计划)以正确率、耗时和成本为验收条件。源码使用 p22 提示词，目前没有同条件三轮成绩证明它达到 89% 的正确率目标。性能专项处于[暂缓状态](archive/experiments/STAGE3_DEFERRAL_20261116.md)。
+- [销售分析工作台](workbench/SALES_ANALYSIS_WORKBENCH_ROADMAP.md)按 A-1 至 E-1 追踪功能。页面追问走业务问数接口。固定 SQL 模板属于独立服务组件，验证范围见[两条路径的区别](guide.md#页面追问和固定模板怎样区分)。
 
 早期技术选型、原型各阶段的单轮实验和时间表可查阅[完整历史路线图](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/ROADMAP.md)。引用成绩时请同时核对[题库与版本](EVALUATION.md#历史正式回归)。

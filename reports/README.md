@@ -8,8 +8,8 @@
 
 | 历史候选 | 运行目录 | 核对结果 | 排查具体问题 |
 |---|---|---|---|
-| [p15，2026-11-17](../docs/STAGE2_REGRESSION_RESULTS_20261117.md) | [三轮原始记录](stage2-p15-regression-20261117/) | [汇总](stage2-p15-regression-20261117/summary.json) | [未答对的题目](stage2-p15-regression-20261117/failure-analysis.json) |
-| [p18，2026-11-18](../docs/STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md) | [三轮原始记录](stage2-dimension-display-regression-20261118/) | [汇总](stage2-dimension-display-regression-20261118/summary.json) | [逐题详情](stage2-dimension-display-regression-20261118/failure-details.json) |
+| [p15，2026-11-17](../docs/archive/evaluation/STAGE2_REGRESSION_RESULTS_20261117.md) | [三轮原始记录](stage2-p15-regression-20261117/) | [汇总](stage2-p15-regression-20261117/summary.json) | [未答对的题目](stage2-p15-regression-20261117/failure-analysis.json) |
+| [p18，2026-11-18](../docs/archive/evaluation/STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md) | [三轮原始记录](stage2-dimension-display-regression-20261118/) | [汇总](stage2-dimension-display-regression-20261118/summary.json) | [逐题详情](stage2-dimension-display-regression-20261118/failure-details.json) |
 
 核对一次作答时，先看 `meta` 中的代码、题集和提示词版本，再按题号找到 `itemEvidence`。一次作答可能有多次调用，最后只计一次判定。费用核对还需包含未被选中的尝试，缺少用量的调用单列。
 
@@ -18,10 +18,10 @@
 | 想核对什么 | 说明与证据 |
 |---|---|
 | 不调用模型能检查什么？ | [参考 SQL 自检](stage2-p15-regression-20261117/gold/eval-20261117-234219-dryrun.json)验证参考答案的执行与评分流程。 |
-| 自纠错是否实际触发？ | [四组对照的设计和结果](../docs/ABLATION_RESULTS_20261116.md) · [统计汇总](ablation-20261116/summary.json) |
-| 更换题集后能否比较分数？ | [冻结候选集说明](../docs/HOLDOUT_RESULTS_20261116.md) · [两组原始统计](holdout-baseline-20261116/summary.json) · [参考答案复核](../docs/HOLDOUT_INTERNAL_REVIEW_20261116.md) |
-| 请求预算如何影响等待时间？ | [预算开关实验](../docs/REQUEST_BUDGET_RESULTS_20261116.md) · [中断计时](../docs/BUDGET_TIMINGS_FIX_20261116.md) |
-| 如何复核销售额等口径的澄清？ | [短回复接续验证](../docs/CLARIFICATION_REPLIES_20261119.md) · [地域与价格规则](../docs/REGIONAL_PRICE_CLARIFICATION_20261119.md) |
+| 自纠错是否实际触发？ | [四组对照的设计和结果](../docs/archive/experiments/ABLATION_RESULTS_20261116.md) · [统计汇总](ablation-20261116/summary.json) |
+| 更换题集后能否比较分数？ | [冻结候选集说明](../docs/archive/evaluation/HOLDOUT_RESULTS_20261116.md) · [两组原始统计](holdout-baseline-20261116/summary.json) · [参考答案复核](../docs/archive/evaluation/HOLDOUT_INTERNAL_REVIEW_20261116.md) |
+| 请求预算如何影响等待时间？ | [预算开关实验](../docs/archive/experiments/REQUEST_BUDGET_RESULTS_20261116.md) · [中断计时](../docs/archive/experiments/BUDGET_TIMINGS_FIX_20261116.md) |
+| 如何复核销售额等口径的澄清？ | [短回复接续验证](../docs/archive/semantics/CLARIFICATION_REPLIES_20261119.md) · [地域与价格规则](../docs/archive/semantics/REGIONAL_PRICE_CLARIFICATION_20261119.md) |
 
 ## 归档与引用
 

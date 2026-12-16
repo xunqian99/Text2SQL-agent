@@ -2,7 +2,7 @@ param(
   [string]$OutputDir = 'reports/stage2-regression-20261117',
   [ValidateSet('p10-result-contract-v10','p15-entity-coverage-v15','p17-time-dimension-v17','p18-dimension-display-v18','p19-request-scope-v19')]
   [string]$PromptVersion = 'p10-result-contract-v10',
-  [string]$ProtocolPath = 'docs/STAGE2_REGRESSION_PROTOCOL_20261117.md'
+  [string]$ProtocolPath = 'docs/archive/evaluation/STAGE2_REGRESSION_PROTOCOL_20261117.md'
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -17,7 +17,7 @@ try {
   $protected = @('src','pom.xml','data/eval','data/holdout','scripts/run_eval.ps1',
     'scripts/run_stage2_regression.ps1','scripts/summarize_stage2_regression.py',
     'scripts/summarize_request_budget.py','scripts/summarize_holdout.py',
-    'docs/STAGE2_REGRESSION_PROTOCOL_20261117.md',$ProtocolPath,
+    'docs/archive/evaluation/STAGE2_REGRESSION_PROTOCOL_20261117.md',$ProtocolPath,
     'reports/generation-mode-matrix-20261116','reports/ablation-20261116/summary.json',
     'reports/customer-identity-http-20261117','reports/output-contract-http-20261117')
   $hashes = [ordered]@{}

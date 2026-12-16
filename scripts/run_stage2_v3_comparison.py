@@ -97,7 +97,14 @@ def stamp():
 
 
 def window(at):
-    """Conservative weekday peak schedule; no guessed holiday exemptions or sleeping."""
+    """Timestamp for new runs. REQUIRED_SECONDS is a process timeout, not a tariff cutoff."""
+    if at.tzinfo is None:
+        raise Refused("Timezone-aware clock required")
+    return dict(checkedAt=at.isoformat(), allowed=True, reason="ALL_HOURS", requiredSeconds=REQUIRED_SECONDS)
+
+
+def _legacy_window(at):
+    """Reproduce only pre-change receipts during historical evidence verification."""
     if at.tzinfo is None:
         raise Refused("Timezone-aware clock required")
     local = at.astimezone(BEIJING)
@@ -467,7 +474,7 @@ def config_environment_hash():
 
 
 def real_key():
-    # Called only after all preflight, fingerprints and whole-window gates pass.
+    # Called only after preflight and fingerprint checks pass.
     value = os.environ.get("AGENT_LLM_API_KEY", "").strip()
     if not value and os.name == "nt":
         import winreg
@@ -681,30 +688,15 @@ def run_next(directory):
         try:
             audit(directory, live=False)
             verify_inputs(plan)
-            admission = window(now())
-            if not admission["allowed"]:
-                state["waiting"] = admission
-                save(directory, state)
-                return {"phase": "WAITING", "nextUnstarted": run["name"], **admission}
             name = run["name"]
             side, dataset = identity(name)
             output = Path(directory).resolve() / name
             if output.exists():
                 raise Refused("Round output exists without completion; cannot replay")
             command = build_command(plan, side, dataset, output, False)
-            # The last gate occurs after Preview/DB work and before resolving a real secret.
-            admission = window(now())
-            if not admission["allowed"]:
-                state["waiting"] = admission
-                save(directory, state)
-                return {"phase": "WAITING", "nextUnstarted": name, **admission}
             env = clean_environment()
             env["AGENT_LLM_API_KEY"] = real_key()
             admission = window(now())
-            if not admission["allowed"]:
-                state["waiting"] = admission
-                save(directory, state)
-                return {"phase": "WAITING", "nextUnstarted": name, **admission}
             run.update(state="STARTED", startedAt=stamp(), admission=admission)
             state["phase"] = "RUNNING"
             state.pop("waiting", None)
@@ -772,7 +764,8 @@ def audit(directory, live=True):
         admission = entry["admission"]
         checked = datetime.fromisoformat(admission["checkedAt"])
         started, completed = datetime.fromisoformat(entry["startedAt"]), datetime.fromisoformat(entry["completedAt"])
-        if (window(checked) != admission or not admission["allowed"] or started < checked or completed < started
+        expected = _legacy_window(checked) if admission.get("reason") == "OFF_PEAK" else window(checked)
+        if (expected != admission or not admission["allowed"] or started < checked or completed < started
                 or (previous_completion is not None and started < previous_completion)):
             raise Refused("Round admission/order evidence drift")
         previous_completion = completed
@@ -807,7 +800,7 @@ def main():
     p = commands.add_parser("prepare")
     p.add_argument("--directory", required=True)
     p.add_argument("--candidate-repo", default=str(ROOT))
-    p.add_argument("--baseline-repo", default="C:/Users/xunqian/.codex/worktrees/stage2-v3-baseline/agent")
+    p.add_argument("--baseline-repo", default=str(Path.home() / ".codex" / "worktrees" / "stage2-v3-baseline" / "agent"))
     p.add_argument("--candidate-jar")
     p.add_argument("--baseline-jar")
     p.add_argument("--port", type=int, default=18080)

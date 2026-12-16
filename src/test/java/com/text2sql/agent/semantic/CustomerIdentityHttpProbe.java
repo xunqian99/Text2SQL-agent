@@ -3,7 +3,6 @@ package com.text2sql.agent.semantic;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.text2sql.agent.Text2SqlAgentApplication;
-import com.text2sql.agent.budget.DeepSeekOffPeakPolicy;
 import com.text2sql.agent.config.AgentProperties;
 import com.text2sql.agent.cost.CostQuota;
 import com.text2sql.agent.evaluation.EvalItemLoader;
@@ -21,11 +20,10 @@ import java.net.http.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.security.MessageDigest;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.*;
 
-/** One frozen four-case run. No model calls in freeze; run is off-peak only and never overwrites. */
+/** One frozen four-case run. No model calls in freeze; run never overwrites. */
 public final class CustomerIdentityHttpProbe {
     private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules();
     private static final List<String> PROTECTED = List.of("src/main/java", "src/main/resources",
@@ -43,8 +41,6 @@ public final class CustomerIdentityHttpProbe {
         verify(dir);
         JsonNode protocol = JSON.readTree(dir.resolve("protocol.json").toFile());
         int caseCount = protocol.path("cases").size();
-        var offPeak = new DeepSeekOffPeakPolicy(Clock.systemUTC());
-        offPeak.requireAllowed();
         Files.createDirectory(dir.resolve("responses")); // A failed run is retained, never replayed.
         String token = UUID.randomUUID().toString() + UUID.randomUUID();
         String auth = "Basic " + Base64.getEncoder().encodeToString(("demo:" + token).getBytes(StandardCharsets.UTF_8));
@@ -68,9 +64,7 @@ public final class CustomerIdentityHttpProbe {
             var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
             for (var item : JSON.readTree(dir.resolve("protocol.json").toFile()).path("cases")) {
                 verify(dir);
-                offPeak.requireAllowed(DeepSeekOffPeakPolicy.horizon(config.getLlm().getTimeoutSeconds()));
                 String id = item.path("id").asText();
-                write(dir.resolve(id + "-offpeak.json"), offPeak.evaluate(DeepSeekOffPeakPolicy.horizon(config.getLlm().getTimeoutSeconds())));
                 String body = JSON.writeValueAsString(Map.of("question", item.path("question").asText(), "sessionId", "identity-" + id));
                 var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/ask"))
                         .timeout(Duration.ofSeconds(25)).header("Authorization", auth).header("Content-Type", "application/json")

@@ -8,7 +8,7 @@ Push-Location $projectRoot
 try {
   if (Test-Path -LiteralPath $OutputDir) { throw 'Output directory exists; never overwrite evidence.' }
   $codeCommit = (& git rev-parse HEAD).Trim()
-  $protocol = 'docs/PROMPT_DIRECTIVE_PROTOCOL_20261116.md'
+  $protocol = 'docs/archive/experiments/PROMPT_DIRECTIVE_PROTOCOL_20261116.md'
   $protected = @('src', 'pom.xml', 'data/eval', 'scripts/run_eval.ps1',
     'scripts/run_prompt_directive_screen.ps1', 'scripts/summarize_prompt_directive.py',
     'scripts/test_prompt_directive_evidence.py', 'scripts/summarize_output_budget.py',

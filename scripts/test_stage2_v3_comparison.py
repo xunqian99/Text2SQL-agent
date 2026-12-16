@@ -88,19 +88,17 @@ def pass_group(correct=71):
 
 
 class Windows(unittest.TestCase):
-    def test_peak_boundaries(self):
-        for value, allowed in (("08:31:00", True), ("08:31:00.001", False), ("09:00:00", False),
-                               ("11:59:59", False), ("12:00:00", True), ("13:31:00", True),
-                               ("13:31:00.001", False), ("14:00:00", False), ("17:59:59", False),
-                               ("18:00:00", True)):
-            with self.subTest(value=value):
-                self.assertEqual(ctl.window(at("2026-11-19T" + value))["allowed"], allowed)
+    def test_all_hours_admitted(self):
+        for t in ("08:31:00", "08:58:00", "09:00:00", "11:59:59", "12:00:00",
+                  "13:31:00", "13:58:00", "14:00:00", "17:59:59", "18:00:00"):
+            with self.subTest(t=t):
+                self.assertTrue(ctl.window(at("2026-11-19T" + t))["allowed"])
 
     def test_weekend_and_utc_conversion(self):
         self.assertTrue(ctl.window(at("2026-11-21T10:00:00"))["allowed"])
         self.assertTrue(ctl.window(at("2026-11-22T15:00:00"))["allowed"])
-        self.assertFalse(ctl.window(datetime(2026, 11, 19, 2, tzinfo=timezone.utc))["allowed"])
-        self.assertEqual(ctl.window(at("2026-11-19T08:31:00"))["remainingSeconds"], 1740)
+        self.assertTrue(ctl.window(datetime(2026, 11, 19, 2, tzinfo=timezone.utc))["allowed"])
+        self.assertEqual(ctl.window(at("2026-11-19T08:31:00"))["requiredSeconds"], 1740)
 
     def test_naive_clock_rejected(self):
         with self.assertRaises(ctl.Refused):
@@ -273,26 +271,17 @@ class Registry(unittest.TestCase):
             for p in reversed(self.patches):
                 p.stop()
 
-    def test_peak_never_resolves_key_or_launches_and_resumes_same_unstarted(self):
+    def test_weekday_run_starts_once_and_keeps_budget(self):
         result, mocks = self.run_mocked(clock=PEAK_TIME)
-        self.assertEqual(result["phase"], "WAITING")
-        self.assertEqual(result["nextUnstarted"], "DEV_C")
-        mocks[3].assert_not_called()
-        mocks[4].assert_not_called()
-        mocks[5].assert_not_called()
-        self.assertEqual(ctl.read(self.directory / "state.json")["runs"][0]["state"], "PENDING")
-        result, _ = self.run_mocked()
         self.assertEqual(result["phase"], "READY")
+        mocks[4].assert_called_once()
+        mocks[5].assert_called_once()
         self.assertEqual(ctl.next_pending(ctl.read(self.directory / "state.json"))["name"], "B1")
 
-    def test_window_closing_during_preview_does_not_resolve_key(self):
-        with patch.object(ctl, "audit"), patch.object(ctl, "verify_inputs"), \
-                patch.object(ctl, "now", side_effect=[GOOD_TIME, PEAK_TIME]), \
-                patch.object(ctl, "build_command", return_value=["NO-EXEC"]), \
-                patch.object(ctl, "real_key") as key, patch.object(ctl, "launch") as launch:
-            self.assertEqual(ctl.run_next(self.directory)["phase"], "WAITING")
-            key.assert_not_called()
-            launch.assert_not_called()
+    def test_archived_receipt_has_distinct_admission_policy(self):
+        old = ctl._legacy_window(GOOD_TIME)
+        self.assertEqual(old["reason"], "OFF_PEAK")
+        self.assertEqual(ctl.window(GOOD_TIME)["reason"], "ALL_HOURS")
 
     def test_missing_key_does_not_start_or_poison_unstarted_round(self):
         with patch.object(ctl, "audit"), patch.object(ctl, "verify_inputs"), \

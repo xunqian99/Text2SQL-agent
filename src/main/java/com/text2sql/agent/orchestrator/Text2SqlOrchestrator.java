@@ -355,7 +355,7 @@ public class Text2SqlOrchestrator {
             }
             if (properties.getSelfCorrection().isEnabled() && properties.getSelfCorrection().getMaxAttempts() > 1
                     && e.getReason() != GenerationException.Reason.NOT_CONFIGURED
-                    && e.getReason() != GenerationException.Reason.OFF_PEAK_REQUIRED && RequestBudget.allowRetry()) {
+                    && RequestBudget.allowRetry()) {
                 // Generation failed before final validation. A missing catalog must be discovered
                 // before spending the optional second call, not after that call returns SQL.
                 long failedGenerationMs = elapsedMs(generationStarted) + rewriteMs;

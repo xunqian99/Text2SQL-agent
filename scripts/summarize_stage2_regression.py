@@ -1,7 +1,7 @@
 """Audit the preregistered stage 2 historical regression; no model requests."""
 import argparse
 from collections import Counter
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
 from decimal import Decimal
 import hashlib
 import json
@@ -130,8 +130,7 @@ def summarize(directory, live=False):
         for call in ledger:
             require(call['configuredPromptVersion'] == meta['promptVersion'], name + ': ledger prompt differs')
             require(call['configuredReasoningEffort'] == 'provider-default', name + ': ledger mode differs')
-            stamp = datetime.fromisoformat(call['timestamp']).replace(tzinfo=timezone(timedelta(hours=8)))
-            require(not (stamp.weekday() < 5 and (9 <= stamp.hour < 12 or 14 <= stamp.hour < 18)), name + ': peak call')
+            datetime.fromisoformat(call['timestamp'])  # Validate the timestamp without a pricing cutoff.
         known = [c for c in ledger if c['usageKnown']]
         known_keys = {(c['requestId'],c['callNumber']) for c in known}
         expected_keys = {(i['budget']['requestId'],c['number']) for i in items for c in i['calls']}

@@ -7,20 +7,20 @@
 | 问题 | 已有结论 | 依据 |
 |---|---|---|
 | 三轮正确率达到 89% 了吗？ | 两组公开的历史回归均未达到该目标。当前 p22 没有可直接沿用的同条件成绩。 | [逐轮数据与计算方法](EVALUATION.md#历史正式回归) |
-| 性能和费用达到目标了吗？ | 性能专项暂缓。超时调用可能缺少用量，已知费用只能作为下界。 | [阶段决定](STAGE3_DEFERRAL_20261116.md) · [预算对照](REQUEST_BUDGET_RESULTS_20261116.md) |
-| 哪些环境验证过？ | 2026 年 11 月的本机验收中，20 次请求有 19 次接口成功，16 次结果严格匹配。该批次仅覆盖当时的单机配置。 | [本机验收矩阵](STAGE4_ACCEPTANCE_MATRIX_20261117.md) |
+| 性能和费用达到目标了吗？ | 性能专项暂缓。超时调用可能缺少用量，已知费用只能作为下界。 | [阶段决定](archive/experiments/STAGE3_DEFERRAL_20261116.md) · [预算对照](archive/experiments/REQUEST_BUDGET_RESULTS_20261116.md) |
+| 哪些环境验证过？ | 2026 年 11 月的本机验收中，20 次请求有 19 次接口成功，16 次结果严格匹配。该批次仅覆盖当时的单机配置。 | [本机验收矩阵](archive/demo/STAGE4_ACCEPTANCE_MATRIX_20261117.md) |
 
 ## 2. 对照方法
 
 固定代码、题目、参考 SQL、评分规则、模型与调用预算，再比较逐题结果。开发筛选、正式回归与独立未见样本分别报告。变更参考答案时保留旧结果，同一题号也需核对题面和数据指纹。
 
-若某次结果改善，先确认相应机制在该请求中实际触发。例如，[仅开启纠错的对照组](ABLATION_RESULTS_20261116.md)没有执行重试，不能据此把组间分差归给纠错。
+若某次结果改善，先确认相应机制在该请求中实际触发。例如，[仅开启纠错的对照组](archive/experiments/ABLATION_RESULTS_20261116.md)没有执行重试，不能据此把组间分差归给纠错。
 
 ## 3. 阶段计划
 
 ### 阶段 0–1 运行配置与评测准备
 
-核对密钥隔离、数据来源和评分规则。使用[本机自检](LOCAL_DEMO.md#3-离线验证参考答案)检查 200 道参考题，单独记录模型评测。基准变动可查阅[题库说明](EVAL_SET.md)与 [V3 参考修订](REVIEWED_REFERENCE_V3_20261119.md)。
+核对密钥隔离、数据来源和评分规则。使用[本机自检](LOCAL_DEMO.md#3-离线验证参考答案)检查 200 道参考题，单独记录模型评测。基准变动可查阅[题库说明](testing/EVAL_SET.md)与 [V3 参考修订](archive/evaluation/REVIEWED_REFERENCE_V3_20261119.md)。
 
 ### 阶段 2 业务语义与正确率
 
@@ -32,10 +32,10 @@
 
 在同一环境执行三轮对照，目标为各轮 P95 的均值低于 8 秒，每 100 题完整费用不超过 0.30 元，平均正确率相对基线退步不超过 2 个百分点。报告中要涵盖重试和未被采用的调用，标明未知用量。
 
-原有付费实验已按[范围决定](REPLAN_STAGE_D_NO_MORE_PAID_EVALUATION_20261120.md)停止。历史中断批次单独保留，不能拼成完整一轮。运行方式和预算默认值见[本机演示](LOCAL_DEMO.md#运行模式和预算)。
+原有付费实验已按[范围决定](archive/replan/REPLAN_STAGE_D_NO_MORE_PAID_EVALUATION_20261120.md)停止。历史中断批次单独保留，不能拼成完整一轮。运行方式和预算默认值见[本机演示](LOCAL_DEMO.md#运行模式和预算)。
 
 ### 阶段 4：受控演示与运行说明
 
 从数据准备、启动、健康检查到连续 20 次代表性请求，检查崩溃、会话串用、结果匹配和耗时。受保护模式还要验证身份、限流、费用预留与数据库只读权限。普通演示没有入口认证，验收范围限于本机单用户。
 
-[查看原始验收标准和逐批记录](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/IMPROVEMENT_PLAN.md) · [后续实验方案](REVISED_IMPROVEMENT_PLAN_20261119.md) · [评测报告索引](../reports/README.md)
+[查看原始验收标准和逐批记录](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/IMPROVEMENT_PLAN.md) · [后续实验方案](archive/replan/REVISED_IMPROVEMENT_PLAN_20261119.md) · [评测报告索引](../reports/README.md)

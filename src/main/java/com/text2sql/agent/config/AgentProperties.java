@@ -1280,7 +1280,7 @@ public class AgentProperties {
         private String dir = "data/eval";
 
         /**
-         * 课程设计离线评测面板读取的固定报告集合。
+         * 离线评测面板读取的固定报告集合。
          *
          * <p>它与 {@code outDir} 分开：outDir 是评估运行器的输出目录，
          * dashboardReports 是只读展示白名单。页面不能通过请求参数指定路径，

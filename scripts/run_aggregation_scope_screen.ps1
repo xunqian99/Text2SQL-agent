@@ -7,7 +7,7 @@ try {
   $codeCommit = (& git rev-parse HEAD).Trim()
   $protected = @('src','pom.xml','data/eval','scripts/run_eval.ps1','scripts/run_aggregation_scope_screen.ps1',
     'scripts/summarize_aggregation_scope.py','scripts/summarize_holdout.py','scripts/summarize_request_budget.py',
-    'docs/SEMANTIC_CONSISTENCY_MATRIX_20261117.md')
+    'docs/archive/semantics/SEMANTIC_CONSISTENCY_MATRIX_20261117.md')
   if (@(& git status --porcelain -- $protected).Count -gt 0) { throw 'Commit protected inputs first.' }
   $hashes = [ordered]@{}
   foreach ($file in @(& git ls-files -- $protected)) {

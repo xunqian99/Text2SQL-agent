@@ -69,7 +69,7 @@ flowchart LR
 | 如何处理歧义？ | [澄清规则](src/main/resources/schema/ambiguities.yml)识别缺失条件。需要澄清时接口返回 HTTP 400 和 `NEEDS_CLARIFICATION`，下一轮使用相同的 `sessionId`。 |
 | 如何控制查询范围？ | JSqlParser 检查 SQL 结构，执行前估算工作量。业务查询使用只读账号，默认单条查询超时 10 秒，最多返回 200 行。 |
 | 如何区分结果与执行信息？ | 工作台调用 `POST /api/business/ask` 展示业务结果。开发调试可用 `POST /api/ask` 核对 SQL、分阶段耗时和调用信息。[接口定义](src/main/java/com/text2sql/agent/api/AskController.java) |
-| 怎样定位错误？ | 从检索到的表、关联条件、指标定义和实际结果逐层核对。[技术指南](docs/guide.md) · [失败归因示例](docs/FAILURE_ATTRIBUTION.md) |
+| 怎样定位错误？ | 从检索到的表、关联条件、指标定义和实际结果逐层核对。[技术指南](docs/guide.md) · [失败归因示例](docs/testing/FAILURE_ATTRIBUTION.md) |
 
 ## 如何判断答案是否正确
 
@@ -82,8 +82,8 @@ flowchart LR
 
 | 历史版本 | 三轮答对数（每轮 100 题） | SQL 有效率 | 结果正确率 |
 |---|---|---:|---:|
-| [p15 · 2026-11-17](docs/STAGE2_REGRESSION_RESULTS_20261117.md) | 84 / 84 / 88 | 279/300 · 93.00% | 256/300 · 85.33% |
-| [p18 · 2026-11-18](docs/STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md) | 81 / 76 / 77 | 268/300 · 89.33% | 234/300 · 78.00% |
+| [p15 · 2026-11-17](docs/archive/evaluation/STAGE2_REGRESSION_RESULTS_20261117.md) | 84 / 84 / 88 | 279/300 · 93.00% | 256/300 · 85.33% |
+| [p18 · 2026-11-18](docs/archive/evaluation/STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md) | 81 / 76 / 77 | 268/300 · 89.33% | 234/300 · 78.00% |
 
 两次历史回归均未达到该阶段 89% 的目标。这组题已多次用于迭代，结果只用于内部回归。
 
@@ -99,7 +99,7 @@ flowchart LR
 
 | 想了解什么 | 从哪里开始 |
 |---|---|
-| 需求与业务规则 | [销售分析需求](docs/SALES_ANALYSIS_WORKBENCH_PRD.md) · [指标定义](src/main/resources/schema/metrics.yml) |
+| 需求与业务规则 | [销售分析需求](docs/workbench/SALES_ANALYSIS_WORKBENCH_PRD.md) · [指标定义](src/main/resources/schema/metrics.yml) |
 | 实现和取舍 | [架构与数据流](docs/guide.md) · [源码](src/main/java/com/text2sql/agent) · [测试](src/test/java/com/text2sql/agent) |
 | 计划与验证 | [项目路线图](docs/ROADMAP.md) · [改进计划](docs/IMPROVEMENT_PLAN.md) · [评测报告](reports/README.md) |
 | 参与项目 | [协作约定](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [MIT 许可](LICENSE) |

@@ -9,7 +9,7 @@ try {
     'scripts/run_generation_mode_matrix.ps1', 'scripts/summarize_generation_mode_matrix.py',
     'scripts/summarize_request_budget.py', 'scripts/summarize_holdout.py',
     'reports/ablation-20261116/summary.json', 'reports/generation-mode-screen-20261116/summary.json',
-    'docs/GENERATION_MODE_MATRIX_PROTOCOL_20261116.md')
+    'docs/archive/experiments/GENERATION_MODE_MATRIX_PROTOCOL_20261116.md')
   $hashes = [ordered]@{}
   foreach ($file in @(& git ls-files -- $protected)) {
     $hashes[$file] = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()

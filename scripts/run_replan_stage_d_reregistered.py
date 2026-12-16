@@ -13,6 +13,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import uuid
 from contextlib import contextmanager
@@ -57,7 +58,7 @@ REJECTED_DRIVER_SHA = "fb80cc04eb939bb48ab3f3d8408a678fb92a363f882f8cbb7a9cb26a4
 FIRST_FREE_PLAN_SHA = "c5ee4606b41f88f9933f69a423b10fa9eb2edab604e3460658194dc87d8d2c2f"
 FIRST_FREE_MANIFEST_SHA = "b2f872984fdaf7e42aec9858bae51b6640136c8a21fe30cd487c2a6b2f9e7ce1"
 OLD_PLAN_SHA = "de6c10f1365f53345a37d238efafd1c00afadb506bab75d102b36f050d601016"
-OLD_CONTROLLER_SHA = "079ec048dc29348cc032e05b592dfbf2540f3b3480fe078c461a8a10e344e4b8"
+OLD_CONTROLLER_SHA = "f425db9cefc3addd046591d08899007ed1e12424113362c015befa65dfa5abdf"  # all-hours version of the base controller
 PINNED = {
     "paid-interruption-manifest.json": "89c090e079a2293858289f84fa67f0e008561ec3aca9e065d9fb2a0db1b836eb",
     "independent-review/submission-2/interruption-audit/accounting-and-interruption.json":
@@ -84,7 +85,7 @@ def sha(path):
 
 _old_source = ROOT / "scripts/run_replan_stage_d.py"
 if sha(_old_source) != OLD_CONTROLLER_SHA:
-    raise RuntimeError("Interrupted controller source drift; refusing to import")
+    raise RuntimeError("Base controller source drift; refusing to import")
 _spec = importlib.util.spec_from_file_location("_replan_d_frozen_legacy", _old_source)
 d = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(d)
@@ -203,6 +204,13 @@ def bound_files(mapping):
                 and sha(path) == expected, "Immutable legacy evidence drift: " + relative)
 
 
+def archived_controller_sha():
+    """Read the exact pre-change controller from Git without executing it."""
+    archived = subprocess.check_output(
+        ["git", "cat-file", "blob", "88ad2c79f99e1c6e2afb8cdf7d45eece14e11e99"], cwd=ROOT)
+    return hashlib.sha256(archived).hexdigest()
+
+
 def legacy_facts():
     """Read and verify the stopped public batch; no changes, no SQL/model calls."""
     for relative, expected in PINNED.items():
@@ -221,7 +229,13 @@ def legacy_facts():
             "Independent original-byte verification missing")
     old_plan = d.read(OLD_BATCH / "plan.json")
     require(sha(OLD_BATCH / "plan.json") == OLD_PLAN_SHA, "Stopped plan drift")
-    _old_verify(old_plan, database=False)
+    # The interrupted batch is read-only. Its original controller is pinned by
+    # its Git blob and the archived plan. Never substitute a new paid run.
+    controller = "scripts/run_replan_stage_d.py"
+    require(archived_controller_sha() == old_plan["files"][controller],
+            "Interrupted controller bytes differ from the frozen plan")
+    current_files = {**old_plan["files"], controller: OLD_CONTROLLER_SHA}
+    _old_verify({**old_plan, "files": current_files}, database=False)
     state = d.read(OLD_BATCH / "state.json")
     require(state == manifest["state"] and state["terminal"] == "INTERRUPTED_NO_REPLAY"
             and state["requestsStarted"] == 68 and set(state["rounds"]) == {"DEV_F"}
@@ -443,7 +457,7 @@ def verify(plan, *, database=True):
     for key, value in dict(requests=902, calls=1870, cumulativeRequests=970, cumulativeCalls=1940,
                            legacyRequestsCharged=68, legacyApplicationCallsCharged=70,
                            totalYuan="1.00", reservationYuan="0.10", requestMs=15000, sdkAttempts=1,
-                           callsPerRequest=2, roundGuardSeconds=1740, sendGuardSeconds=120).items():
+                           callsPerRequest=2, roundGuardSeconds=d.ROUND_GUARD, sendGuardSeconds=d.SEND_GUARD).items():
         require(limits.get(key) == value, "New plan limit changed: " + key)
     require(plan.get("systems") == d.SYSTEMS and plan.get("order") == list(d.ORDER), "Candidate/round route changed")
     require(all(p.relative_to(ROOT).as_posix() in plan["files"] for p in tool_files()), "New helper/source/schema not bound in plan")

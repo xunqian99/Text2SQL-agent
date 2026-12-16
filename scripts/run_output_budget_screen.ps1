@@ -6,7 +6,7 @@ try {
   if (Test-Path -LiteralPath $OutputDir) { throw 'Output directory exists; never overwrite evidence.' }
   $codeCommit = (& git rev-parse HEAD).Trim()
   $protected = @('src', 'pom.xml', 'data/eval', 'scripts/run_eval.ps1',
-    'scripts/run_output_budget_screen.ps1', 'docs/OUTPUT_BUDGET_PROTOCOL_20261116.md')
+    'scripts/run_output_budget_screen.ps1', 'docs/archive/experiments/OUTPUT_BUDGET_PROTOCOL_20261116.md')
   $hashes = [ordered]@{}
   foreach ($file in @(& git ls-files -- $protected)) {
     $hashes[$file] = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()

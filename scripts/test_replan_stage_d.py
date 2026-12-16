@@ -62,11 +62,11 @@ class SendGateTest(unittest.TestCase):
         self.gate.end()
         with self.assertRaisesRegex(d.Refused,"NO_ACTIVE"): self.gate.before(*payload())
 
-    def test_peak_and_wire_delay_reserve_are_checked_before_admission(self):
+    def test_weekday_wire_admission_still_reserves_cost(self):
         self.gate.clock=lambda:datetime(2026,11,19,8,57,50,tzinfo=d.BEIJING)
-        # 130 seconds to peak looks >120, but 15-second parent DNS/connect margin is required too.
-        with self.assertRaisesRegex(d.Refused,"PEAK_BOUNDARY_RESERVE"): self.gate.before(*payload())
-        self.assertEqual(len(self.gate.data["calls"]),0)
+        permit=self.gate.before(*payload())
+        self.assertEqual(permit["offPeak"]["reason"],"ALL_HOURS")
+        self.assertEqual(self.gate.committed(),d.RESERVE)
 
     def test_unknown_is_held_across_process_and_version(self):
         permit=self.gate.before(*payload());self.gate.after(permit,result(False))
@@ -159,17 +159,12 @@ class SendGateTest(unittest.TestCase):
 
 
 class StageStateTest(unittest.TestCase):
-    def test_time_boundaries_weekend_and_conservative_holiday(self):
-        cases=[(datetime(2026,11,19,8,57,59,tzinfo=d.BEIJING),120,True),
-          (datetime(2026,11,19,8,58,tzinfo=d.BEIJING),120,False),
-          (datetime(2026,11,19,9,tzinfo=d.BEIJING),120,False),
-          (datetime(2026,11,19,12,tzinfo=d.BEIJING),1740,True),
-          (datetime(2026,11,19,13,31,tzinfo=d.BEIJING),1740,False),
-          (datetime(2026,11,19,18,tzinfo=d.BEIJING),1740,True),
-          (datetime(2026,11,21,10,tzinfo=d.BEIJING),1740,True),
-          (datetime(2026,11,23,8,31,tzinfo=d.BEIJING),1740,False)]
-        for at,guard,allowed in cases:
-            with self.subTest(at=at): self.assertEqual(d.window(at,guard)["allowed"],allowed)
+    def test_round_and_send_available_at_all_hours(self):
+        for day in (19, 21):
+            for hour,minute in ((8,58),(9,0),(11,59),(12,0),(13,58),(14,0),(17,59),(18,0)):
+                at=datetime(2026,11,day,hour,minute,tzinfo=d.BEIJING)
+                for guard in (0,120,1740):
+                    self.assertTrue(d.window(at,guard)["allowed"])
 
     def test_development_failure_cannot_replay_or_select_c2(self):
         state=dict(rounds={"DEV_F":dict(status="COMPLETED",gate=dict(passed=False),independentSafetyReviewVerified=True)},terminal=None)

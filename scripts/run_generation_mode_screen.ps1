@@ -10,7 +10,7 @@ Push-Location $projectRoot
 try {
   if (Test-Path -LiteralPath $OutputDir) { throw 'Output directory exists; never overwrite evidence.' }
   $codeCommit = (& git rev-parse HEAD).Trim()
-  $protocol = if ($CandidateReasoningEffort -eq 'low') { 'docs/LOW_REASONING_PROTOCOL_20261116.md' } else { 'docs/GENERATION_MODE_PROTOCOL_20261116.md' }
+  $protocol = if ($CandidateReasoningEffort -eq 'low') { 'docs/archive/experiments/LOW_REASONING_PROTOCOL_20261116.md' } else { 'docs/archive/experiments/GENERATION_MODE_PROTOCOL_20261116.md' }
   $format = if ($CandidateReasoningEffort -eq 'low') { 'low-reasoning-screen-v1' } else { 'generation-mode-screen-v1' }
   $candidateName = "reasoning-$CandidateReasoningEffort"
   $protected = @('src', 'pom.xml', 'data/eval', 'scripts/run_eval.ps1',

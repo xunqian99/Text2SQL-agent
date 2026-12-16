@@ -90,14 +90,14 @@ class OrchestratorSelfCorrectionTest {
     }
 
     @Test
-    void peakPricingRefusalCannotTriggerSelfCorrection() {
+    void missingConfigurationCannotTriggerSelfCorrection() {
         properties.getSelfCorrection().setEnabled(true);
         properties.getSelfCorrection().setMaxAttempts(2);
         when(generator.isConfigured()).thenReturn(true);
         when(generator.generate(anyString(), any(SchemaContext.class))).thenThrow(new GenerationException(
-                GenerationException.Reason.OFF_PEAK_REQUIRED, "DeepSeek high-price window; unsent"));
+                GenerationException.Reason.NOT_CONFIGURED, "Missing key; unsent"));
         var response = orchestrator().ask("count orders");
-        assertThat(response.status()).isEqualTo(AgentResponse.Status.GENERATION_FAILED);
+        assertThat(response.status()).isEqualTo(AgentResponse.Status.NOT_CONFIGURED);
         assertThat(response.message()).contains("unsent");
         verify(generator, times(1)).generate(anyString(), any(SchemaContext.class));
         verify(executor, never()).execute(anyString());

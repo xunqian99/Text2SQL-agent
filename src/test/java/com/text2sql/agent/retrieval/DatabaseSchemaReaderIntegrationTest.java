@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>要钉住的是「内部表不能进入业务 schema」这件事。它看起来是个小过滤，
  * 但影响面很广：
  * <ul>
- *   <li>接口返回的 {@code schemaTableCount} 会从 37 漂到 39，简历上的
+ *   <li>接口返回的 {@code schemaTableCount} 会从 37 漂到 39，预期的
  *       「37 张业务表」当场对不上；</li>
  *   <li>prompt 里会多出 {@code semantic_cache}、{@code llm_call_log}
  *       这类无关表，既费 token 又给模型「去查缓存表」的机会；</li>
@@ -136,7 +136,7 @@ class DatabaseSchemaReaderIntegrationTest {
     @EnabledIf("databaseAvailable")
     @DisplayName("真实库：业务表数量稳定为 37，不随持久化开关漂移")
     void businessTableCountIsStable() {
-        assertThat(reader().readTables()).as("简历与报告里的 37 张业务表口径").hasSize(37);
+        assertThat(reader().readTables()).as("评测报告里的 37 张业务表口径").hasSize(37);
     }
 
     @Test

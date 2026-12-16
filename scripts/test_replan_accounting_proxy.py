@@ -11,7 +11,6 @@ import socketserver
 import threading
 import time
 import unittest
-from datetime import datetime, timezone
 from unittest import mock
 
 import replan_accounting_proxy as p
@@ -165,7 +164,6 @@ def proxy(stub, recorder, **options):
     return p.ModelProxy(KEY, recorder.before_send, recorder.after_send,
                         upstream_url=stub.url, allow_loopback_test=True,
                         check_send=recorder.check_send,
-                        clock=lambda: datetime(2026, 11, 21, 4, tzinfo=timezone.utc),
                         accounting_extra_seconds=recorder.grace, **options)
 
 
@@ -372,36 +370,21 @@ class AccountingProxyTests(unittest.TestCase):
             result = self.assert_result(rec, complete=False, late=True)
             self.assertEqual(result["accountingDeadlineMonotonic"], rec.before[0]["wholeRoundDeadlineMonotonic"])
 
-    def test_offpeak_boundary_shortens_accounting(self):
-        rec = Recorder(budget=.06)
-        before = rec.before_send
-        def bounded(payload, raw):
-            permit = before(payload, raw)
-            permit["offPeakBoundaryMonotonic"] = time.monotonic() + .18
-            return permit
-        rec.before_send = bounded
-        with Stub(delay=.4) as stub, proxy(stub, rec) as running:
-            self.assertEqual(request()[0], 504)
-            running.drain(1)
-            result = self.assert_result(rec, complete=False, late=True)
-            self.assertEqual(result["accountingDeadlineMonotonic"], rec.before[0]["offPeakBoundaryMonotonic"])
-
-    def test_period_change_at_write_is_rechecked_and_refuses_wire(self):
+    def test_legacy_price_boundary_does_not_block_or_truncate_a_request(self):
         rec = Recorder()
-        checks = []
-        with Stub() as stub:
-            running = proxy(stub, rec)
-            original = running._connect
-            def connect_then_peak(state):
-                original(state)
-                running._clock = lambda: datetime(2026, 11, 20, 2, tzinfo=timezone.utc)
-            running._connect = connect_then_peak
-            with running:
-                self.assertEqual(request()[0], 503)
-                running.drain(1)
-                result = self.assert_result(rec, complete=False)
-                self.assertFalse(result["requestWireComplete"])
-                self.assertEqual(stub.requests, [])
+        before = rec.before_send
+        def legacy(payload, raw):
+            permit = before(payload, raw)
+            permit["offPeakBoundaryMonotonic"] = time.monotonic() - 1
+            return permit
+        rec.before_send = legacy
+        with Stub() as stub, proxy(stub, rec) as running:
+            self.assertEqual(request()[0], 200)
+            running.drain(1)
+            result = self.assert_result(rec)
+            self.assertTrue(result["requestWireComplete"])
+            self.assertEqual(stub.requests, [REQUEST])
+            self.assertLessEqual(result["accountingDeadlineMonotonic"], rec.before[0]["wholeRoundDeadlineMonotonic"])
 
     def test_controller_check_send_exception_blocks_post(self):
         rec = Recorder()

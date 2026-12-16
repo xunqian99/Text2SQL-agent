@@ -3,7 +3,7 @@
 最终选择提交5，固定源码`37017182d67a1fba7d16b399cc616565a784aac0`，JAR SHA256 `e90b29251a8afa2a6af9ec3586a846ab137f84ef4511a62812c31d775e525a9f`。用户仅取消B免费本地修复次数上限，原付费规模、费用、空闲时段与全部目标门槛不变。
 
 - [封存B0身份](b0-identity.json)、[当前checkpoint](checkpoint.json)
-- [技术与设计导读](../../docs/REPLAN_STAGE_B_ACCEPTED_20261119.md)
+- [技术与设计导读](../../docs/archive/replan/REPLAN_STAGE_B_ACCEPTED_20261119.md)
 - [独立通过判决](independent-review/submission-5/decision.json)、[完整审查](independent-review/submission-5/REVIEW.md)
 - [提交5本地验证](attempt-5/verification-summary.json)、[已提交字节核验](attempt-5/committed-byte-verification.json)
 

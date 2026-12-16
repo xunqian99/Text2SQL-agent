@@ -21,7 +21,6 @@ import ssl
 import threading
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
 
 import replan_stage_d_proxy as frozen
 from replan_stable_proxy import StableModelProxy
@@ -31,7 +30,6 @@ MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 MAX_COLLECTORS = 16
 MAX_ACTIVE_BODY_BYTES = 32 * 1024 * 1024
 ACCOUNTING_EXTRA_SECONDS = 105.0
-SEND_GUARD_SECONDS = 120
 ANSWER_MAX_SECONDS = 15.0
 _DNS_SLOTS = threading.BoundedSemaphore(MAX_COLLECTORS)
 
@@ -40,31 +38,6 @@ def _number(value, name):
     if type(value) not in (int, float) or not math.isfinite(value):
         raise ValueError("D_LOCAL_GATE:finite " + name + " required")
     return float(value)
-
-
-def _peak_boundary(at):
-    if at.tzinfo is None:
-        raise ValueError("D_LOCAL_GATE:timezone-aware clock required")
-    local = at.astimezone(timezone(timedelta(hours=8)))
-    for offset in range(8):
-        day = local.date() + timedelta(days=offset)
-        if day.weekday() >= 5:
-            continue
-        for start, end in ((9, 12), (14, 18)):
-            left = datetime.combine(day, datetime.min.time(), local.tzinfo) + timedelta(hours=start)
-            right = left + timedelta(hours=end - start)
-            if left <= local < right:
-                raise ValueError("D_LOCAL_GATE:PEAK_HOURS")
-            if left > local:
-                return left
-    raise ValueError("D_LOCAL_GATE:off-peak boundary unavailable")
-
-
-def _window(at):
-    boundary = _peak_boundary(at)
-    if at + timedelta(seconds=SEND_GUARD_SECONDS) >= boundary:
-        raise ValueError("D_LOCAL_GATE:PEAK_BOUNDARY_RESERVE")
-    return boundary
 
 
 @dataclass(eq=False)
@@ -82,7 +55,6 @@ class _Collection:
     upstream_deadline: float = 0.0
     accounting_deadline: float = 0.0
     round_deadline: float = 0.0
-    offpeak_deadline: float = 0.0
     wire_complete: bool = False
     answer_frozen: bool = False
     answer_returned: str | None = None
@@ -125,11 +97,10 @@ class ModelProxy(StableModelProxy):
     Required permit fields: token, upstreamDeadlineMonotonic,
     accountingDeadlineMonotonic (or postSendAccountingDeadlineMonotonic), and
     wholeRoundDeadlineMonotonic. answerDeadlineMonotonic defaults to upstream.
-    An optional offPeakBoundaryMonotonic can shorten the independently computed
-    Asia/Shanghai boundary. Every deadline is absolute time.monotonic().
+    Every deadline is absolute time.monotonic().
 
     check_send(permit) runs before/after DNS, before connect/TLS, and before every
-    write. The proxy also independently enforces the 120-second wall-clock guard.
+    write. Answer, accounting and round deadlines remain in force.
     Lower resource limits and shorter accounting grace support free loopback
     tests; they can never increase the production limits.
 
@@ -141,7 +112,7 @@ class ModelProxy(StableModelProxy):
     """
 
     def __init__(self, key, before_send, after_send, upstream_url=frozen.OFFICIAL_URL,
-                 allow_loopback_test=False, *, check_send=None, clock=None,
+                 allow_loopback_test=False, *, check_send=None,
                  accounting_extra_seconds=ACCOUNTING_EXTRA_SECONDS,
                  max_collectors=MAX_COLLECTORS, max_body_bytes=MAX_RESPONSE_BYTES,
                  max_active_body_bytes=MAX_ACTIVE_BODY_BYTES,
@@ -159,9 +130,6 @@ class ModelProxy(StableModelProxy):
             raise TypeError("check_send must be callable")
         if type(durable_before_answer) is not bool:
             raise TypeError("durable_before_answer must be a boolean")
-        if clock is not None and (not allow_loopback_test or self._endpoint[0] != "http"):
-            raise ValueError("clock injection is restricted to loopback tests")
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
         self._send_check = check_send
         self._durable_before_answer = durable_before_answer
         self._grace = grace
@@ -250,17 +218,12 @@ class ModelProxy(StableModelProxy):
             raise ValueError("D_LOCAL_GATE:request body SHA mismatch")
         if "requestBytes" in permit and permit["requestBytes"] != len(raw_body):
             raise ValueError("D_LOCAL_GATE:request bytes mismatch")
-        wall = self._clock()
-        wall_boundary = _window(wall)
-        boundary = time.monotonic() + (wall_boundary - wall).total_seconds()
-        if "offPeakBoundaryMonotonic" in permit:
-            boundary = min(boundary, _number(permit["offPeakBoundaryMonotonic"], "off-peak boundary"))
-        state.upstream_deadline = min(upstream, round_end, boundary)
-        state.answer_deadline = min(answer, round_end, boundary)
-        state.accounting_deadline = min(accounting, answer + self._grace, round_end, boundary)
+        state.upstream_deadline = min(upstream, round_end)
+        state.answer_deadline = min(answer, round_end)
+        state.accounting_deadline = min(accounting, answer + self._grace, round_end)
         if state.accounting_deadline < state.answer_deadline:
             raise ValueError("D_LOCAL_GATE:accounting deadline precedes answer deadline")
-        state.round_deadline, state.offpeak_deadline = round_end, boundary
+        state.round_deadline = round_end
         frozen._remaining(state.upstream_deadline)
         frozen._remaining(state.accounting_deadline)
         # A private snapshot preserves nested fences when the caller reuses or
@@ -271,8 +234,7 @@ class ModelProxy(StableModelProxy):
                             upstreamDeadlineMonotonic=state.upstream_deadline,
                             accountingDeadlineMonotonic=state.accounting_deadline,
                             postSendAccountingDeadlineMonotonic=state.accounting_deadline,
-                            wholeRoundDeadlineMonotonic=round_end,
-                            offPeakBoundaryMonotonic=boundary)
+                            wholeRoundDeadlineMonotonic=round_end)
 
     def _check_send(self, state):
         self._check_send_open()
@@ -281,11 +243,9 @@ class ModelProxy(StableModelProxy):
         if state.abort.is_set() or state.wire_complete:
             raise ValueError("D_LOCAL_GATE:send closed")
         frozen._remaining(state.upstream_deadline)
-        _window(self._clock())
         if self._send_check is not None:
             self._send_check(copy.deepcopy(state.permit))
         self._check_send_open()
-        _window(self._clock())
         frozen._remaining(state.upstream_deadline)
 
     def _resolve(self, host, port, state):

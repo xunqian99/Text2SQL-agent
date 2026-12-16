@@ -85,6 +85,10 @@ class DirectedChecks(unittest.TestCase):
         self.addCleanup(lambda: n._owner_gate.pop(owner, None))
         guard = patch.object(n, "bound_round_items", return_value=[dict(id="T1-002", question="同一题号的新完整开发轮")])
         guard.start(); self.addCleanup(guard.stop)
+        # This suite forbids subprocesses, including the local Git reader.
+        archive = patch.object(n, "archived_controller_sha", return_value=
+                               "079ec048dc29348cc032e05b592dfbf2540f3b3480fe078c461a8a10e344e4b8")
+        archive.start(); self.addCleanup(archive.stop)
         # No test may read the environment/registry key, reach a socket, or spawn a JAR.
         for target in ((n, "_old_real_key"), (socket.socket, "connect"), (subprocess, "run"), (subprocess, "Popen")):
             guard = patch.object(*target, side_effect=AssertionError("Real key/network/process forbidden in directed tests"))
@@ -170,20 +174,20 @@ class DirectedChecks(unittest.TestCase):
         self.auth(lambda a: a.update(approvedAt="2099-01-01T00:00:00+00:00"))
         with self.assertRaises(n.Refused): n.require_human_authorization()
 
-    def test_authorization_read_alone_does_not_write_or_read_key(self):
+    def test_closed_revision_refuses_synthetic_plan_without_writes(self):
         self.auth()
         before = {p.name: n.sha(p) for p in self.directory.iterdir()}
-        seal = n.require_human_authorization()
-        self.assertEqual(seal["planSha256"], n.sha(self.directory / "plan.json"))
+        with self.assertRaisesRegex(n.Refused, "source plan identity changed"):
+            n.require_human_authorization()
         self.assertEqual(before, {p.name: n.sha(p) for p in self.directory.iterdir()})
 
-    def test_valid_synthetic_auth_is_sealed_before_fake_key(self):
+    def test_closed_revision_refuses_even_original_plan_before_key_access(self):
         self.auth()
-        def fake_key():
-            self.assertTrue((self.directory / "human-authorization-consumed.json").is_file())
-            return "synthetic-not-a-provider-credential"
-        with patch.object(n, "_old_real_key", side_effect=fake_key):
-            self.assertEqual(n.guarded_real_key(), "synthetic-not-a-provider-credential")
+        with patch.object(n.d, "BATCH", n.BATCH), patch.object(n, "_old_real_key") as key:
+            with self.assertRaisesRegex(n.Refused, "permanently closed"):
+                n.guarded_real_key()
+            key.assert_not_called()
+        self.assertFalse((self.directory / "human-authorization-consumed.json").exists())
 
     def test_consumed_authorization_cannot_change(self):
         self.auth()

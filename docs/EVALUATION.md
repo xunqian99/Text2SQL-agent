@@ -1,6 +1,6 @@
 # 评测方法与历史结果
 
-代码快照 `f959060` 使用 [`p22-c1-consolidated-v22`](../src/main/java/com/text2sql/agent/generation/PromptTemplate.java)。**本文没有可归到该快照的同条件三轮正确率。** 下表记录 p15、p18 两个历史候选，二者都未达到当时 89% 的验收线。p22 的提示词改动见 [C1 设计记录](REPLAN_STAGE_C1_20261119.md)。
+代码快照 `f959060` 使用 [`p22-c1-consolidated-v22`](../src/main/java/com/text2sql/agent/generation/PromptTemplate.java)。**本文没有可归到该快照的同条件三轮正确率。** 下表记录 p15、p18 两个历史候选，二者都未达到当时 89% 的验收线。p22 的提示词改动见 [C1 设计记录](archive/replan/REPLAN_STAGE_C1_20261119.md)。
 
 [历史正式回归](#历史正式回归) · [评分规则](#5-指标到底在测什么) · [离线核对](#9-powershell--idea-terminal-复现) · [评测面板](#新克隆能看到哪些报告) · [报告索引](../reports/README.md)
 
@@ -10,8 +10,8 @@
 
 | 候选及运行提交 | 三轮各答对几题 | 结果正确 / 作答 | SQL 执行成功 / 作答 | 逐轮原始报告 |
 |---|---|---|---|---|
-| [p15，11 月 17 日](STAGE2_REGRESSION_RESULTS_20261117.md) · `4cb0901` | 84、84、88 | 256/300（85.33%） | 279/300（93.00%） | [1](../reports/stage2-p15-regression-20261117/r1/eval-20261117-234816.json) · [2](../reports/stage2-p15-regression-20261117/r2/eval-20261117-235412.json) · [3](../reports/stage2-p15-regression-20261117/r3/eval-20261117-235952.json) |
-| [p18，11 月 18 日](STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md) · `c67161e` | 81、76、77 | 234/300（78.00%） | 268/300（89.33%） | [1](../reports/stage2-dimension-display-regression-20261118/r1/eval-20261118-223447.json) · [2](../reports/stage2-dimension-display-regression-20261118/r2/eval-20261118-224116.json) · [3](../reports/stage2-dimension-display-regression-20261118/r3/eval-20261118-224744.json) |
+| [p15，11 月 17 日](archive/evaluation/STAGE2_REGRESSION_RESULTS_20261117.md) · `4cb0901` | 84、84、88 | 256/300（85.33%） | 279/300（93.00%） | [1](../reports/stage2-p15-regression-20261117/r1/eval-20261117-234816.json) · [2](../reports/stage2-p15-regression-20261117/r2/eval-20261117-235412.json) · [3](../reports/stage2-p15-regression-20261117/r3/eval-20261117-235952.json) |
+| [p18，11 月 18 日](archive/evaluation/STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md) · `c67161e` | 81、76、77 | 234/300（78.00%） | 268/300（89.33%） | [1](../reports/stage2-dimension-display-regression-20261118/r1/eval-20261118-223447.json) · [2](../reports/stage2-dimension-display-regression-20261118/r2/eval-20261118-224116.json) · [3](../reports/stage2-dimension-display-regression-20261118/r3/eval-20261118-224744.json) |
 
 以 p15 为例，279 次查询执行成功，其中 23 次返回的数据与参考结果不同。剩下的 21 次里，15 次超时，6 次要求澄清。由此得到 `(279 − 23) / 300 = 85.33%`。p18 的 66 次失分包括 34 次结果不匹配、26 次超时和 6 次澄清。仅凭两版总分之差无法判断某条提示词的效果。
 
@@ -26,11 +26,11 @@
 
 [原评估集的逐题复核](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/INDEPENDENT_CONTRACT_REVIEW_20261119.md)将 100 道题分为五类。其中 60 题保留原判，7 题有参考答案缺陷，13 题与业务规则冲突，10 题有歧义，另有 10 题因当时数据恰好得出相同结果。这次复核由独立的 AI 审查者完成，使用的仍是已有题目。
 
-[V3 参考修订](REVIEWED_REFERENCE_V3_20261119.md)保留原题号，其中 42 题明确了题意，45 题修改了参考 SQL。两类调整可能重叠。修订没有重算历史成绩。比较新旧答案前，应先查清[业务统计口径](guide.md#业务口径速查)。
+[V3 参考修订](archive/evaluation/REVIEWED_REFERENCE_V3_20261119.md)保留原题号，其中 42 题明确了题意，45 题修改了参考 SQL。两类调整可能重叠。修订没有重算历史成绩。比较新旧答案前，应先查清[业务统计口径](guide.md#业务口径速查)。
 
 ## 新克隆能看到哪些报告
 
-从仓库根目录启动应用并使用[默认面板配置](../src/main/resources/application.yml)时，**新克隆通常能读到两组历史正式报告**。[面板验收记录](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/COURSE_DESIGN_P1_EVALUATION_20261121.md#面板实际聚合数字)中的第三组数据来自验收机上的一份本地自检文件。
+从仓库根目录启动应用并使用[默认面板配置](../src/main/resources/application.yml)时，**新克隆通常能读到两组历史正式报告**。历史验收时的第三组数据来自验收机上的一份本地自检文件。
 
 | 配置条目 | 来源 | 新克隆的预期表现 |
 |---|---|---|
@@ -42,19 +42,19 @@
 
 打开 `GET /api/evaluation/reports` 后，先检查 `warnings`。同一组中有部分文件丢失时，[读取器](../src/main/java/com/text2sql/agent/evaluation/EvaluationReportReader.java)会用其余文件计算结果。复核历史三轮数据时，确认每组的 `sourceFiles` 有三份文件且 `sampleCount` 为 300。
 
-面板分别平均各轮 `overall.p50LatencyMs` 与 `overall.p95LatencyMs`，然后四舍五入到毫秒。例如，p18 的报告内 P95 为 15,003、15,005、15,005 毫秒，面板显示 15,004 毫秒。[正式报告](STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md)采用逐次请求墙钟时间，平均 P95 为 15.005 秒。两种计时起止点不同，合并 300 条单次耗时再计算分位数也会得到另一种统计值。
+面板分别平均各轮 `overall.p50LatencyMs` 与 `overall.p95LatencyMs`，然后四舍五入到毫秒。例如，p18 的报告内 P95 为 15,003、15,005、15,005 毫秒，面板显示 15,004 毫秒。[正式报告](archive/evaluation/STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md)采用逐次请求墙钟时间，平均 P95 为 15.005 秒。两种计时起止点不同，合并 300 条单次耗时再计算分位数也会得到另一种统计值。
 
-面板费用取每轮 `overall.totalCostYuan` 的和。以 p15 为例，三份报告分别保留六位小数，相加得到 `0.229983 + 0.173290 + 0.188048 = 0.591321` 元。[逐次调用核算](STAGE2_REGRESSION_RESULTS_20261117.md)得到 ¥0.59132004，差异来自舍入。两种估价都只覆盖已知用量，实际费用以账单为准。
+面板费用取每轮 `overall.totalCostYuan` 的和。以 p15 为例，三份报告分别保留六位小数，相加得到 `0.229983 + 0.173290 + 0.188048 = 0.591321` 元。[逐次调用核算](archive/evaluation/STAGE2_REGRESSION_RESULTS_20261117.md)得到 ¥0.59132004，差异来自舍入。两种估价都只覆盖已知用量，实际费用以账单为准。
 
 ## 其他评测能回答什么
 
 | 问题 | 证据与适用范围 |
 |---|---|
-| 加入自纠错有帮助吗？ | [四配置对照](ABLATION_RESULTS_20261116.md)每组各测 100 题三轮。基线 92.00%，仅纠错组 94.00%，后者实际重试 0 次。完整检查组 90.33%，两次重试都由执行前校验触发且最终答对。评分差异不能单独归因于纠错。参见[实验协议](ABLATION_PROTOCOL_20261116.md)。 |
-| 换一套题的表现如何？ | [冻结候选集](HOLDOUT_RESULTS_20261116.md)与原开发集分别答对 87/100、66/100，各跑一轮。[内部复核](HOLDOUT_INTERNAL_REVIEW_20261116.md)发现一项参考答案缺陷。保留原分数，尚无独立盲测结论。 |
-| 如何比较时间和质量？ | [请求预算对照](REQUEST_BUDGET_RESULTS_20261116.md)关闭与开启组的三轮均值为 91.33%、91.00%。[生成模式对照](GENERATION_MODE_MATRIX_RESULTS_20261116.md)中默认设置和 `none` 分别为 91.00%、87.33%，各轮 P95 均值为 11.799 秒、1.474 秒。两项实验各有自己的代码与配置。 |
-| 开发集筛选能当正式结果吗？ | [输出长度](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/OUTPUT_BUDGET_RESULTS_20261116.md)、[思考强度](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/LOW_REASONING_RESULTS_20261116.md)、[显式指令](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/PROMPT_DIRECTIVE_RESULTS_20261116.md)、[示例过滤](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/AVAILABLE_EXAMPLES_RESULTS_20261116.md)和 [p19 请求范围](REQUEST_SCOPE_RESULTS_20261118.md)记录开发集上的候选比较。分数只用于各自的筛选。 |
-| 规则修复验证了什么？ | [会员订单占比](MEMBER_PENETRATION_FIX_20261116.md)用 12 个场景共 24 项检查验证业务计算。[SQL 提取](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/SQL_EXTRACTION_20261116.md)、[结果检查](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/RESULT_CHECKER_20261116.md)、[提示词一致性](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/PROMPT_DETERMINISM_20261116.md)和[中断计时](BUDGET_TIMINGS_FIX_20261116.md)检查特定环节，未据此更新模型正确率。 |
+| 加入自纠错有帮助吗？ | [四配置对照](archive/experiments/ABLATION_RESULTS_20261116.md)每组各测 100 题三轮。基线 92.00%，仅纠错组 94.00%，后者实际重试 0 次。完整检查组 90.33%，两次重试都由执行前校验触发且最终答对。评分差异不能单独归因于纠错。参见[实验协议](archive/experiments/ABLATION_PROTOCOL_20261116.md)。 |
+| 换一套题的表现如何？ | [冻结候选集](archive/evaluation/HOLDOUT_RESULTS_20261116.md)与原开发集分别答对 87/100、66/100，各跑一轮。[内部复核](archive/evaluation/HOLDOUT_INTERNAL_REVIEW_20261116.md)发现一项参考答案缺陷。保留原分数，尚无独立盲测结论。 |
+| 如何比较时间和质量？ | [请求预算对照](archive/experiments/REQUEST_BUDGET_RESULTS_20261116.md)关闭与开启组的三轮均值为 91.33%、91.00%。[生成模式对照](archive/experiments/GENERATION_MODE_MATRIX_RESULTS_20261116.md)中默认设置和 `none` 分别为 91.00%、87.33%，各轮 P95 均值为 11.799 秒、1.474 秒。两项实验各有自己的代码与配置。 |
+| 开发集筛选能当正式结果吗？ | [输出长度](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/OUTPUT_BUDGET_RESULTS_20261116.md)、[思考强度](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/LOW_REASONING_RESULTS_20261116.md)、[显式指令](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/PROMPT_DIRECTIVE_RESULTS_20261116.md)、[示例过滤](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/AVAILABLE_EXAMPLES_RESULTS_20261116.md)和 [p19 请求范围](archive/experiments/REQUEST_SCOPE_RESULTS_20261118.md)记录开发集上的候选比较。分数只用于各自的筛选。 |
+| 规则修复验证了什么？ | [会员订单占比](archive/semantics/MEMBER_PENETRATION_FIX_20261116.md)用 12 个场景共 24 项检查验证业务计算。[SQL 提取](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/SQL_EXTRACTION_20261116.md)、[结果检查](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/RESULT_CHECKER_20261116.md)、[提示词一致性](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/PROMPT_DETERMINISM_20261116.md)和[中断计时](archive/experiments/BUDGET_TIMINGS_FIX_20261116.md)检查特定环节，未据此更新模型正确率。 |
 
 ### 2026-11-15 Benchmark v2 冻结快照
 
@@ -80,7 +80,7 @@
 | [21:25](../reports/eval-20261108-212550.json) | 86/100 | 100/100 | 2,123 / 12,064 | 1,971.09 |
 | [22:14](../reports/eval-20261108-221405.json) | 84/100 | 100/100 | 1,887 / 17,265 | 1,994.36 |
 
-三轮共有 45 次查询执行成功但结果不匹配。检查具体题目时可参考[历史失败分析](FAILURE_ATTRIBUTION.md)。同日的 [192/200](../reports/eval-20261108-205522-dryrun.json) 和 [200/200](../reports/eval-20261108-211110-dryrun.json) 是参考 SQL 自检。自检改用全量表结构校验参考 SQL，并跳过执行代价检查，模型未参加这两次自检。
+三轮共有 45 次查询执行成功但结果不匹配。检查具体题目时可参考[历史失败分析](testing/FAILURE_ATTRIBUTION.md)。同日的 [192/200](../reports/eval-20261108-205522-dryrun.json) 和 [200/200](../reports/eval-20261108-211110-dryrun.json) 是参考 SQL 自检。自检改用全量表结构校验参考 SQL，并跳过执行代价检查，模型未参加这两次自检。
 
 ### 成本口径
 
@@ -88,7 +88,7 @@
 
 ## 0.1 全流程演进与核心消融实验总览（Ablation Study）
 
-早期记录的全量表结构、Top-8 检索、业务指标、关联路径和后续版本分别答对 47、52、71、77、84 题。不同阶段同时变更了模型、输入或业务规则。相邻阶段的分差只能描述当时的观察，无法拆分各模块的贡献。可核对的控制变量实验请看[四配置三轮对照及其限制](ABLATION_RESULTS_20261116.md)。
+早期记录的全量表结构、Top-8 检索、业务指标、关联路径和后续版本分别答对 47、52、71、77、84 题。不同阶段同时变更了模型、输入或业务规则。相邻阶段的分差只能描述当时的观察，无法拆分各模块的贡献。可核对的控制变量实验请看[四配置三轮对照及其限制](archive/experiments/ABLATION_RESULTS_20261116.md)。
 
 10 月 8 日和 31 日的记录分别为 84/100 和 85/100。`eval-20261008-185229.json` 和 `eval-20261031-153709.json` 未随仓库分发。可在上面的 11 月 8 日三份原始报告中核对后续运行。
 
@@ -309,7 +309,7 @@ powershell -ExecutionPolicy Bypass -File scripts/run_eval.ps1 -Split all -Limit 
 
 在 `target/gold-check` 中检查新文件的 `meta.dryRun` 和 `overall`。面板只加载配置中的具体路径，详见[面板文件要求](#新克隆能看到哪些报告)。移除 `-DryRun` 会进入真实模型评测路径，可能产生费用。现有脚本会使用当前版本和配置，无法直接还原历史运行环境。
 
-## 10. 你现在需要掌握什么
+## 10. 相关实现与回放入口
 
 | 从哪里查 | 能回答什么 |
 |---|---|
@@ -317,4 +317,4 @@ powershell -ExecutionPolicy Bypass -File scripts/run_eval.ps1 -Split all -Limit 
 | [问数编排](../src/main/java/com/text2sql/agent/orchestrator/Text2SqlOrchestrator.java) | 从提问到执行有哪些步骤，何时澄清或重试 |
 | [评估运行器](../src/main/java/com/text2sql/agent/evaluation/EvalRunner.java) | 如何执行参考 SQL、比较结果、统计可评分请求 |
 | [报告读取器](../src/main/java/com/text2sql/agent/evaluation/EvaluationReportReader.java) | 面板怎样合并多轮数字，怎样标识缺失的文件和未知用量 |
-| [离线回放](COURSE_DESIGN_P2_REPLAY_20261121.md) | 如何定位到某轮的一次回答，核对生成 SQL、重试和最终选择 |
+| [离线回放](testing/QUERY_REPLAY.md) | 如何定位到某轮的一次回答，核对生成 SQL、重试和最终选择 |

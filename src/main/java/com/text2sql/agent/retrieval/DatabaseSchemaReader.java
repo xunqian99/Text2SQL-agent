@@ -34,7 +34,7 @@ public class DatabaseSchemaReader {
      * {@code ensureTables()} 建会话表、缓存与日志表在建库脚本里）。
      * 不排除的话会出现两个问题：
      * <ul>
-     *   <li><b>数字对不上</b>：简历与评估报告说的是「37 张业务表」，
+     *   <li><b>数字对不上</b>：评估报告统计的是「37 张业务表」，
      *       开了持久化之后 schema 里会变成 39 张，接口返回的
      *       {@code schemaTableCount} 也跟着漂移；</li>
      *   <li><b>污染 prompt</b>：模型会看到 {@code semantic_cache}、
