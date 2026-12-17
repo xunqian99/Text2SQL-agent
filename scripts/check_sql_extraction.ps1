@@ -1,5 +1,5 @@
 param(
-  [string]$BaselineRevision = '5f11651',
+  [string]$BaselineRevision = '0bea07fed129524adc73b5205074313f7f2eb979',
   [string]$MatrixDir = 'reports/ablation-20261116',
   [string]$OutputDir = "reports/sql-extraction-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 )

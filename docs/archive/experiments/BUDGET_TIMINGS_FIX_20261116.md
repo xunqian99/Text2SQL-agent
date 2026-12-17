@@ -4,7 +4,7 @@
 
 ## 1. 原因、改动与请求数据流
 
-前一轮[参考示例策略实验](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/AVAILABLE_EXAMPLES_RESULTS_20261116.md)有9次MODEL阶段超时，`budget.stageMs.MODEL`实际已记录等待，但响应 `timings.generationMs` 等四段为0。问题不在计时器没有运行，而在 `RequestBudget.stopped()` 新建失败响应时硬填四个0；`AgentResponse.withBudget()`只修总时间，没把分段接回来。若纠错超时后返回成功首答，它还保留首答旧分段，遗漏第二次尝试。
+前一轮[参考示例策略实验](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/AVAILABLE_EXAMPLES_RESULTS_20261116.md)有9次MODEL阶段超时，`budget.stageMs.MODEL`实际已记录等待，但响应 `timings.generationMs` 等四段为0。问题不在计时器没有运行，而在 `RequestBudget.stopped()` 新建失败响应时硬填四个0；`AgentResponse.withBudget()`只修总时间，没把分段接回来。若纠错超时后返回成功首答，它还保留首答旧分段，遗漏第二次尝试。
 
 修复前先新增阻塞回归测试，在原业务实现上执行1项，明确失败于检索耗时0<20ms，见[before.log](../../../reports/budget-timings-fix-20261116/before.log)和去除系统属性的[before.xml](../../../reports/budget-timings-fix-20261116/before.xml)。这不是通过改标准答案让测试变绿。
 

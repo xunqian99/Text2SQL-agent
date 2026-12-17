@@ -20,6 +20,6 @@
 - **历史实验**　[评测协议与结果](archive/evaluation/) · [延迟和消融实验](archive/experiments/) · [业务口径修复](archive/semantics/)
 - **工程记录**　[部署与验收](archive/demo/) · [迭代记录](archive/replan/) · [测试与排错](testing/) · [工作台](workbench/)
 
-归档记录描述实验发生时的实现与约束。当前启动流程见[本机演示](LOCAL_DEMO.md)。若要核对历史文件的 SHA-256，请在报告指定的提交中读取原始文件。
+归档记录描述实验发生时的实现与约束。当前启动流程见[本机演示](LOCAL_DEMO.md)。历史报告内的原始提交号用于标识实验批次，部分编号已随公开历史整理而变化。核对源码时请使用文档中的版本链接和[归档说明](../reports/README.md#归档与引用)。
 
 [返回项目首页](../README.md) · [参与开发](../CONTRIBUTING.md)

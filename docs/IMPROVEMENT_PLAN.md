@@ -38,4 +38,4 @@
 
 从数据准备、启动、健康检查到连续 20 次代表性请求，检查崩溃、会话串用、结果匹配和耗时。受保护模式还要验证身份、限流、费用预留与数据库只读权限。普通演示没有入口认证，验收范围限于本机单用户。
 
-[查看原始验收标准和逐批记录](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/IMPROVEMENT_PLAN.md) · [后续实验方案](archive/replan/REVISED_IMPROVEMENT_PLAN_20261119.md) · [评测报告索引](../reports/README.md)
+[查看原始验收标准和逐批记录](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/IMPROVEMENT_PLAN.md) · [后续实验方案](archive/replan/REVISED_IMPROVEMENT_PLAN_20261119.md) · [评测报告索引](../reports/README.md)

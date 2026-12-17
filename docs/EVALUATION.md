@@ -1,6 +1,6 @@
 # 评测方法与历史结果
 
-代码快照 `f959060` 使用 [`p22-c1-consolidated-v22`](../src/main/java/com/text2sql/agent/generation/PromptTemplate.java)。**该快照尚无同条件三轮评测的 SQL 执行准确率。** 以下按题集分别列出 p21 和早期版本的结果。p22 的提示词改动见 [C1 设计记录](archive/replan/REPLAN_STAGE_C1_20261119.md)。
+代码快照 `61d23621` 使用 [`p22-c1-consolidated-v22`](../src/main/java/com/text2sql/agent/generation/PromptTemplate.java)。**该快照尚无同条件三轮评测的 SQL 执行准确率。** 以下按题集分别列出 p21 和早期版本的结果。p22 的提示词改动见 [C1 设计记录](archive/replan/REPLAN_STAGE_C1_20261119.md)。
 
 [p21 三轮回归](#p21-三轮回归) · [原题库回归](#历史正式回归) · [评分规则](#5-指标到底在测什么) · [离线核对](#9-powershell--idea-terminal-复现) · [评测面板](#新克隆能看到哪些报告) · [报告索引](../reports/README.md)
 
@@ -21,7 +21,46 @@
 
 复核时先汇总三轮的次数，再相除。按未舍入的比例，回答覆盖率 × 已回答问题正确率 = SQL 执行准确率。仅看已回答问题正确率会漏掉没有返回查询结果的 32 次请求。V3 协议要求三轮 SQL 执行准确率均值至少为 89%，本批未通过。
 
-本表按本地 C1、C2、C3 报告中 `itemEvidence` 的 `status` 和 `correct` 汇总。仓库仅列出 p21 的逐轮计数，未收录这三份逐题报告。下方 p15、p18 使用原评测集，附有原始文件。p15 与 p21 恰好都答对 256 次，p15 返回了 279 次结果，已回答问题正确率为 256/279（91.76%）。
+### 复算 p21 指标
+
+[逐题 CSV](testing/p21-v3-results.csv) 从 C1、C2、C3 的 `itemEvidence` 提取。每个 `round` 和 `item_id` 组合对应一次作答。文件保留评分、计时和用量，省略问题正文、查询结果及模型输出。表内数据可用于复核汇总数字。独立重判每条 SQL 仍需要原始报告和相同的数据库快照。
+
+| 轮次 | P95 | 模型调用 | 用量缺失 | 已知 Token | 已知用量估价 |
+|---|---:|---:|---:|---:|---:|
+| C1 | 15.008 秒 | 98 | 7 | 410,642 | ¥0.27560324 |
+| C2 | 15.000 秒 | 98 | 6 | 421,615 | ¥0.22410796 |
+| C3 | 15.006 秒 | 98 | 8 | 406,731 | ¥0.20526152 |
+
+在仓库根目录运行以下 PowerShell 命令，无需启动应用或调用模型。
+
+```powershell
+$rows = Import-Csv docs/testing/p21-v3-results.csv
+$times = @($rows | ForEach-Object { [int]$_.wall_ms } | Sort-Object)
+$answers = @($rows | Where-Object status -eq 'SUCCESS').Count
+$correct = @($rows | Where-Object correct -eq '1').Count
+$cost = [decimal]0
+foreach ($row in $rows) { $cost += [decimal]::Parse($row.known_cost_cny, [cultureinfo]::InvariantCulture) }
+[pscustomobject]@{
+    Requests = $rows.Count
+    Correct = $correct
+    Answered = $answers
+    ExecutionAccuracyPct = [math]::Round(100 * $correct / $rows.Count, 2)
+    AnswerCoveragePct = [math]::Round(100 * $answers / $rows.Count, 2)
+    AnsweredAccuracyPct = [math]::Round(100 * $correct / $answers, 2)
+    P50ms = $times[[math]::Ceiling(0.50 * $rows.Count) - 1]
+    P95ms = $times[[math]::Ceiling(0.95 * $rows.Count) - 1]
+    ModelCalls = ($rows | Measure-Object model_calls -Sum).Sum
+    MissingUsage = ($rows | Measure-Object unknown_usage_calls -Sum).Sum
+    KnownTokens = ($rows | Measure-Object known_input_tokens,known_output_tokens -Sum | Measure-Object Sum -Sum).Sum
+    KnownCostCny = $cost
+}
+```
+
+按服务端耗时 `wallLatencyMs` 升序排列，合并 300 次请求的 P50 为 2.626 秒，P95 为 15.005 秒。按[阶段目标](IMPROVEMENT_PLAN.md)比较时，用三轮 P95 的算术平均值，约 15.005 秒，超过 8 秒。两种算法在本批舍入后恰好相同。
+
+294 次模型调用中，273 次回报用量，含未采用的重试。已知用量共 1,238,988 Token，按当时单价估算为 ¥0.70497272。其余 21 次的用量未知，不能按免费处理，完整费用是否达标仍无法判定。
+
+下方 p15、p18 使用原评测集，附有原始文件。p15 与 p21 恰好都答对 256 次，p15 返回了 279 次结果，已回答问题正确率为 256/279（91.76%）。
 
 ## 历史正式回归
 
@@ -29,8 +68,8 @@
 
 | 候选及运行提交 | 三轮各答对几题 | SQL 执行准确率 | SQL 有效率 | 逐轮原始报告 |
 |---|---|---|---|---|
-| [p15，11 月 17 日](archive/evaluation/STAGE2_REGRESSION_RESULTS_20261117.md) · `4cb0901` | 84、84、88 | 256/300（85.33%） | 279/300（93.00%） | [1](../reports/stage2-p15-regression-20261117/r1/eval-20261117-234816.json) · [2](../reports/stage2-p15-regression-20261117/r2/eval-20261117-235412.json) · [3](../reports/stage2-p15-regression-20261117/r3/eval-20261117-235952.json) |
-| [p18，11 月 18 日](archive/evaluation/STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md) · `c67161e` | 81、76、77 | 234/300（78.00%） | 268/300（89.33%） | [1](../reports/stage2-dimension-display-regression-20261118/r1/eval-20261118-223447.json) · [2](../reports/stage2-dimension-display-regression-20261118/r2/eval-20261118-224116.json) · [3](../reports/stage2-dimension-display-regression-20261118/r3/eval-20261118-224744.json) |
+| [p15，11 月 17 日](archive/evaluation/STAGE2_REGRESSION_RESULTS_20261117.md) · `dc663523` | 84、84、88 | 256/300（85.33%） | 279/300（93.00%） | [1](../reports/stage2-p15-regression-20261117/r1/eval-20261117-234816.json) · [2](../reports/stage2-p15-regression-20261117/r2/eval-20261117-235412.json) · [3](../reports/stage2-p15-regression-20261117/r3/eval-20261117-235952.json) |
+| [p18，11 月 18 日](archive/evaluation/STAGE2_DIMENSION_DISPLAY_RESULTS_20261118.md) · `acd2819f` | 81、76、77 | 234/300（78.00%） | 268/300（89.33%） | [1](../reports/stage2-dimension-display-regression-20261118/r1/eval-20261118-223447.json) · [2](../reports/stage2-dimension-display-regression-20261118/r2/eval-20261118-224116.json) · [3](../reports/stage2-dimension-display-regression-20261118/r3/eval-20261118-224744.json) |
 
 以 p15 为例，279 次查询执行成功，其中 23 次返回的数据与参考结果不同。剩下的 21 次里，15 次超时，6 次要求澄清。该版本的 SQL 执行准确率为 `(279 − 23) / 300 = 85.33%`。p18 的 66 次失分包括 34 次结果不匹配、26 次超时和 6 次澄清。仅凭两版总分之差无法判断某条提示词的效果。
 
@@ -43,7 +82,7 @@
 
 ### 题目和参考答案的复核
 
-[原评估集的逐题复核](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/INDEPENDENT_CONTRACT_REVIEW_20261119.md)将 100 道题分为五类。其中 60 题保留原判，7 题有参考答案缺陷，13 题与业务规则冲突，10 题有歧义，另有 10 题因当时数据恰好得出相同结果。这次复核由独立的 AI 审查者完成，使用的仍是已有题目。
+[原评估集的逐题复核](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/INDEPENDENT_CONTRACT_REVIEW_20261119.md)将 100 道题分为五类。其中 60 题保留原判，7 题有参考答案缺陷，13 题与业务规则冲突，10 题有歧义，另有 10 题因当时数据恰好得出相同结果。这次复核由独立的 AI 审查者完成，使用的仍是已有题目。
 
 [V3 参考修订](archive/evaluation/REVIEWED_REFERENCE_V3_20261119.md)保留原题号，其中 42 题明确了题意，45 题修改了参考 SQL。两类调整可能重叠。修订没有重算历史成绩。比较新旧答案前，应先查清[业务统计口径](guide.md#业务口径速查)。
 
@@ -72,8 +111,8 @@
 | 加入自纠错有帮助吗？ | [四配置对照](archive/experiments/ABLATION_RESULTS_20261116.md)每组各测 100 题三轮。基线 92.00%，仅纠错组 94.00%，后者实际重试 0 次。完整检查组 90.33%，两次重试都由执行前校验触发且最终答对。评分差异不能单独归因于纠错。参见[实验协议](archive/experiments/ABLATION_PROTOCOL_20261116.md)。 |
 | 换一套题的表现如何？ | [冻结候选集](archive/evaluation/HOLDOUT_RESULTS_20261116.md)与原开发集分别答对 87/100、66/100，各跑一轮。[内部复核](archive/evaluation/HOLDOUT_INTERNAL_REVIEW_20261116.md)发现一项参考答案缺陷。保留原分数，尚无独立盲测结论。 |
 | 如何比较时间和质量？ | [请求预算对照](archive/experiments/REQUEST_BUDGET_RESULTS_20261116.md)关闭与开启组的三轮均值为 91.33%、91.00%。[生成模式对照](archive/experiments/GENERATION_MODE_MATRIX_RESULTS_20261116.md)中默认设置和 `none` 分别为 91.00%、87.33%，各轮 P95 均值为 11.799 秒、1.474 秒。两项实验各有自己的代码与配置。 |
-| 开发集筛选能当正式结果吗？ | [输出长度](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/OUTPUT_BUDGET_RESULTS_20261116.md)、[思考强度](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/LOW_REASONING_RESULTS_20261116.md)、[显式指令](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/PROMPT_DIRECTIVE_RESULTS_20261116.md)、[示例过滤](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/AVAILABLE_EXAMPLES_RESULTS_20261116.md)和 [p19 请求范围](archive/experiments/REQUEST_SCOPE_RESULTS_20261118.md)记录开发集上的候选比较。分数只用于各自的筛选。 |
-| 规则修复验证了什么？ | [会员订单占比](archive/semantics/MEMBER_PENETRATION_FIX_20261116.md)用 12 个场景共 24 项检查验证业务计算。[SQL 提取](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/SQL_EXTRACTION_20261116.md)、[结果检查](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/RESULT_CHECKER_20261116.md)、[提示词一致性](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/PROMPT_DETERMINISM_20261116.md)和[中断计时](archive/experiments/BUDGET_TIMINGS_FIX_20261116.md)检查特定环节，未据此更新 SQL 执行准确率。 |
+| 开发集筛选能当正式结果吗？ | [输出长度](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/OUTPUT_BUDGET_RESULTS_20261116.md)、[思考强度](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/LOW_REASONING_RESULTS_20261116.md)、[显式指令](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/PROMPT_DIRECTIVE_RESULTS_20261116.md)、[示例过滤](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/AVAILABLE_EXAMPLES_RESULTS_20261116.md)和 [p19 请求范围](archive/experiments/REQUEST_SCOPE_RESULTS_20261118.md)记录开发集上的候选比较。分数只用于各自的筛选。 |
+| 规则修复验证了什么？ | [会员订单占比](archive/semantics/MEMBER_PENETRATION_FIX_20261116.md)用 12 个场景共 24 项检查验证业务计算。[SQL 提取](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/SQL_EXTRACTION_20261116.md)、[结果检查](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/RESULT_CHECKER_20261116.md)、[提示词一致性](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/PROMPT_DETERMINISM_20261116.md)和[中断计时](archive/experiments/BUDGET_TIMINGS_FIX_20261116.md)检查特定环节，未据此更新 SQL 执行准确率。 |
 
 ### 2026-11-15 Benchmark v2 冻结快照
 
@@ -89,7 +128,7 @@
 
 ## 0. 2026-11-08 三次独立运行（历史主口径）
 
-下文保留可核对的早期实验和方法。旧版全文可查阅[历史评测文档](https://github.com/xunqian99/Text2SQL-agent/blob/f95906063a4b977aa5c354e8895cb2974cbc58f4/docs/EVALUATION.md)。
+下文保留可核对的早期实验和方法。旧版全文可查阅[历史评测文档](https://github.com/xunqian99/Text2SQL-agent/blob/61d236213e3c8af39d86b8883228b701a78a2651/docs/EVALUATION.md)。
 
 三次均使用 `deepseek-flash` 和 `p8-semantic-pruning-v8`。这组测试早于基准修订，每轮评估 100 题。
 

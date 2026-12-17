@@ -1,5 +1,5 @@
 param(
-  [string]$BaselineRevision = '09597ed',
+  [string]$BaselineRevision = '7840ac651c6395170c21b61c30c3d75e98b4b5b1',
   [string]$OutputDir = "reports/result-checker-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 )
 

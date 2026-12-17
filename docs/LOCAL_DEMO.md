@@ -124,8 +124,8 @@ Bash 需在自己的环境中设置数据库连接地址和真实评测所需的
 
 ## 7. 复现记录与其他入口
 
-- [新库初始化](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/CLEAN_DEMO_ACCEPTANCE_20261116.md)与[空 Maven 缓存构建](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/COLD_BUILD_ACCEPTANCE_20261117.md)均在同一台主机完成。后者记录了 532 个依赖文件、710 项测试和 8 项启动检查。
-- [首轮 HTTP 协议](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/DEMO_HTTP_PROTOCOL_20261116.md)和[后续 20 条真实请求结果](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/DEMO_HTTP_RESULTS_20261117.md)分别记录当时的配置与验收范围。延迟目标见[阶段调整](archive/experiments/STAGE3_DEFERRAL_20261116.md)。
+- [新库初始化](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/CLEAN_DEMO_ACCEPTANCE_20261116.md)与[空 Maven 缓存构建](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/COLD_BUILD_ACCEPTANCE_20261117.md)均在同一台主机完成。后者记录了 532 个依赖文件、710 项测试和 8 项启动检查。
+- [首轮 HTTP 协议](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/DEMO_HTTP_PROTOCOL_20261116.md)和[后续 20 条真实请求结果](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/DEMO_HTTP_RESULTS_20261117.md)分别记录当时的配置与验收范围。延迟目标见[阶段调整](archive/experiments/STAGE3_DEFERRAL_20261116.md)。
 
 ### 旧版 Compose 入口，仅限全新演示库
 

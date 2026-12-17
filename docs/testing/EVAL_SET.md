@@ -24,4 +24,4 @@
 - **离线回放**　[结果快照](../../data/eval/gold_results.json)用于查看已存结果。定位历史问题时须同时核对题号、题面、参考 SQL 和报告版本。
 - **口径修订**　若参考 SQL 与[业务定义](../guide.md#业务口径速查)冲突，保留旧版分数，记录[参考答案修订](../archive/evaluation/REVIEWED_REFERENCE_V3_20261119.md)，不要把改题产生的分差归为模型提升。
 
-早期题库还出现过所有会员标签相同、快照等级没有变化、时间区间内没有可计算订单等情况。遇到整组答案为零或完全相同，先检查输入数据能否区分正确和错误实现，再判断模型表现。详见[早期题库的复核记录](https://github.com/xunqian99/Text2SQL-agent/blob/f3f9b2d5aa4ce3cf2a1fc53dc9509e9952058156/docs/EVAL_SET.md)。
+早期题库还出现过所有会员标签相同、快照等级没有变化、时间区间内没有可计算订单等情况。遇到整组答案为零或完全相同，先检查输入数据能否区分正确和错误实现，再判断模型表现。详见[早期题库的复核记录](https://github.com/xunqian99/Text2SQL-agent/blob/ff0f7c7aa658dab6acd0dc870f50726297aa06ce/docs/EVAL_SET.md)。

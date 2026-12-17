@@ -1,6 +1,6 @@
 # 评测报告索引
 
-要复算 p15 和 p18 的 SQL 执行准确率，请打开[逐轮报告与计算方法](../docs/EVALUATION.md#历史正式回归)。其中的 [PowerShell 示例](../docs/EVALUATION.md#读取仓库里的历史结果)直接读取下列两组报告，无需数据库或模型密钥。p21 的 V3 三轮计数与[已回答问题正确率的分母](../docs/EVALUATION.md#p21-三轮回归)单独列出。
+复算 p21 的 V3 三轮结果可直接使用 [300 条记录](../docs/testing/p21-v3-results.csv)和[计算示例](../docs/EVALUATION.md#复算-p21-指标)。复算 p15 和 p18 时，按[原评测集的计算方法](../docs/EVALUATION.md#读取仓库里的历史结果)读取以下两组报告。两种复算均无需数据库或模型密钥。
 
 ## 三轮回归
 
@@ -25,6 +25,9 @@
 
 ## 归档与引用
 
+- 2026 年 11 月 17 日的[空缓存构建源码包](clean-cache-20261117/source.zip)是公开副本，保留 266 个文件，移除了两份与构建无关的本地脚本。其余文件与[原始逐文件校验记录](clean-cache-20261117/dependency-witness.json)一致。原验收清单和审计程序校验的是 268 个文件的旧包，不能用来证明公开副本与旧包逐字节一致。
+- 在仓库根目录执行 `git archive --format=zip -o public-source.zip b0bc789d82f6a8231daa194ab459f9ee91540014 pom.xml src data scripts` 可重建公开副本。此次导出的 SHA-256 为 `ba6c3ee644c333f945d7241f13381b841a773656224b230b5fbdeab68d2c1972`。压缩工具或版本不同可能改变压缩包字节，核对源码时应比较解压后各文件的 SHA-256。
+
 - 2026 年 11 月 18 日的四份实验协议保留了归档前的相对路径。可按[协议名称和行号](ARCHIVE_LINKS.md)打开对应文件，原件仍可按清单核对 SHA-256。
-- [早期完整索引](https://github.com/xunqian99/Text2SQL-agent/blob/f95906063a4b977aa5c354e8895cb2974cbc58f4/reports/README.md)保留了旧版本的运行说明和逐批记录。文中进度仅适用于当次实验。
+- [早期完整索引](https://github.com/xunqian99/Text2SQL-agent/blob/61d236213e3c8af39d86b8883228b701a78a2651/reports/README.md)保留了旧版本的运行说明和逐批记录。文中进度仅适用于当次实验。
 - 当前代码的工作方式见[技术指南](../docs/guide.md)，运行方法见[本机演示](../docs/LOCAL_DEMO.md)。
